@@ -1,0 +1,31 @@
+title: Direct Root Login Over SSH
+id: 6e7eefc9-2196-52c0-8916-7324e6f6efeb
+status: experimental
+description: Successful SSH login as root. Root login should normally be disabled (PermitRootLogin no).
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.initial_access
+- attack.t1078.003
+logsource:
+  product: linux
+  service: auth
+detection:
+  selection:
+    message|contains|all:
+    - 'Accepted '
+    - for root from
+  condition: selection
+falsepositives:
+- Break-glass access or legacy backup jobs that still use root
+level: high
+x_data_sources:
+- sshd messages from the auth log
+x_triage:
+- Check if a change ticket or break-glass approval exists.
+- Review source IP and authentication method (key or password).
+- Disable PermitRootLogin if no business need.
+x_splunk_spl: |-
+  index=linux sourcetype=linux_secure "Accepted" "for root from"
+  | rex "Accepted (?<method>\S+) for root from (?<src_ip>\S+)"
+  | table _time host src_ip method

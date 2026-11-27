@@ -1,0 +1,30 @@
+title: New Local User Account Created
+id: 01721b54-d12b-53d2-a5b3-5ccc12ed90fa
+status: experimental
+description: useradd or adduser executed. Attackers create local accounts for persistence.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.persistence
+- attack.t1136.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    Image|endswith:
+    - /useradd
+    - /adduser
+  condition: selection
+falsepositives:
+- Provisioning scripts and configuration management (Ansible, SUSE Manager)
+level: medium
+x_data_sources:
+- auditd EXECVE/SYSCALL records (execve watch) or Sysmon for Linux event 1
+x_triage:
+- Find who ran it (auid) and from which session.
+- Check the new account's UID, shell and group membership, especially UID 0 or sudo groups.
+- Match against an approved provisioning request.
+x_splunk_spl: |-
+  index=linux sourcetype=linux_audit type=EXECVE (a0="useradd" OR a0="adduser")
+  | table _time host auid a0 a1 a2 a3
