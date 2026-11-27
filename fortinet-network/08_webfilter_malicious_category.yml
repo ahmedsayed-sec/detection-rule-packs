@@ -1,0 +1,35 @@
+title: Web Filter Blocked Malicious or Phishing Category
+id: 37b468d6-78db-5f1c-b1ad-031f3b180503
+status: experimental
+description: A user tried to reach a site categorised as malicious or phishing. Block events show an attempt,
+  which can point to a phishing click.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.initial_access
+- attack.t1566.002
+logsource:
+  product: fortigate
+  service: utm
+detection:
+  selection:
+    type: utm
+    subtype: webfilter
+    action: blocked
+    catdesc|contains:
+    - Malicious
+    - Phishing
+  condition: selection
+falsepositives:
+- Security staff testing links
+- Miscategorised sites
+level: medium
+x_data_sources:
+- FortiGate UTM web filter logs with catdesc, hostname, url, user
+x_triage:
+- Find who clicked and from which email (check mail logs for the URL).
+- See whether other users hit the same host.
+- Reset credentials if the user submitted anything.
+x_splunk_spl: |-
+  index=network sourcetype=fortigate_utm subtype=webfilter action=blocked (catdesc="*Malicious*" OR catdesc="*Phishing*")
+  | stats count values(hostname) as hosts by srcip user catdesc

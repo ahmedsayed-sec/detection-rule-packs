@@ -1,0 +1,16 @@
+{"rule": "01_admin_login_failed.yml", "expect": true, "event": {"type": "event", "subtype": "system", "logdesc": "Admin login failed", "srcip": "203.0.113.9", "user": "admin"}}
+{"rule": "01_admin_login_failed.yml", "expect": false, "event": {"type": "event", "subtype": "system", "logdesc": "Admin login successful", "srcip": "10.1.1.5", "user": "admin"}}
+{"rule": "02_admin_account_changed.yml", "expect": true, "event": {"type": "event", "subtype": "system", "cfgpath": "system.admin", "action": "Add", "user": "admin"}}
+{"rule": "02_admin_account_changed.yml", "expect": false, "event": {"type": "event", "subtype": "system", "cfgpath": "firewall.address", "action": "Edit", "user": "admin"}}
+{"rule": "03_ips_high_severity.yml", "expect": true, "event": {"type": "utm", "subtype": "ips", "severity": "critical", "action": "detected", "attack": "Apache.Log4j.Error.Log.Remote.Code.Execution", "srcip": "198.51.100.8", "dstip": "10.0.5.20"}}
+{"rule": "03_ips_high_severity.yml", "expect": false, "event": {"type": "utm", "subtype": "ips", "severity": "low", "action": "dropped", "attack": "Some.Noise", "srcip": "198.51.100.8", "dstip": "10.0.5.20"}}
+{"rule": "04_outbound_admin_protocols.yml", "expect": true, "event": {"type": "traffic", "action": "accept", "dstport": "3389", "dstcountry": "Germany", "srcip": "10.1.1.50", "dstip": "192.0.2.50"}}
+{"rule": "04_outbound_admin_protocols.yml", "expect": false, "event": {"type": "traffic", "action": "accept", "dstport": "3389", "dstcountry": "Reserved", "srcip": "10.1.1.50", "dstip": "10.2.2.2"}}
+{"rule": "05_port_scan.yml", "expect": true, "event": {"type": "traffic", "srcip": "203.0.113.77", "dstip": "10.0.5.20", "dstport": "22", "action": "deny"}}
+{"rule": "05_port_scan.yml", "expect": false, "event": {"type": "event", "srcip": "203.0.113.77"}}
+{"rule": "06_traffic_to_ioc_list.yml", "expect": true, "event": {"type": "traffic", "action": "accept", "srcip": "10.1.1.50", "dstip": "192.0.2.99"}}
+{"rule": "06_traffic_to_ioc_list.yml", "expect": false, "event": {"type": "traffic", "action": "deny", "srcip": "10.1.1.50", "dstip": "192.0.2.99"}}
+{"rule": "07_large_outbound_transfer.yml", "expect": true, "event": {"type": "traffic", "action": "close", "dstcountry": "Netherlands", "sentbyte": "900000000"}}
+{"rule": "07_large_outbound_transfer.yml", "expect": false, "event": {"type": "traffic", "action": "close", "dstcountry": "Reserved", "sentbyte": "900000000"}}
+{"rule": "08_webfilter_malicious_category.yml", "expect": true, "event": {"type": "utm", "subtype": "webfilter", "action": "blocked", "catdesc": "Phishing", "hostname": "login-secure.example.invalid"}}
+{"rule": "08_webfilter_malicious_category.yml", "expect": false, "event": {"type": "utm", "subtype": "webfilter", "action": "passthrough", "catdesc": "News and Media", "hostname": "news.example.com"}}
