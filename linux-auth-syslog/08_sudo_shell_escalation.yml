@@ -1,0 +1,36 @@
+title: Sudo Used to Spawn a Root Shell
+id: 4c4b781b-992b-5e6f-8813-633c7b419cd8
+status: experimental
+description: sudo log lines showing an interactive shell as root, which bypasses command-level auditing.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.privilege_escalation
+- attack.t1548.003
+logsource:
+  product: linux
+  service: auth
+detection:
+  selection:
+    message|contains|all:
+    - 'sudo:'
+    - COMMAND=
+  shells:
+    message|contains:
+    - COMMAND=/bin/bash
+    - COMMAND=/bin/sh
+    - COMMAND=/usr/bin/su
+  condition: selection and shells
+falsepositives:
+- Admins who habitually use sudo -i or sudo bash
+level: medium
+x_data_sources:
+- sudo entries in the auth log
+x_triage:
+- Check the user is in an approved admin group.
+- Use auditd tty/execve records to reconstruct what ran in the shell.
+- Recommend sudo with specific commands or session logging.
+x_splunk_spl: |-
+  index=linux sourcetype=linux_secure sudo COMMAND=*
+  | regex COMMAND="/(bash|sh|su)$"
+  | table _time host user COMMAND

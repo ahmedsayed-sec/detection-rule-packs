@@ -1,0 +1,39 @@
+title: Log Clearing or History Tampering Commands
+id: 368debfe-55f5-55f7-9861-29930167b924
+status: experimental
+description: Commands that truncate or delete logs or wipe shell history.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.defense_evasion
+- attack.t1070.002
+- attack.t1070.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  sel_hist:
+    CommandLine|contains:
+    - history -c
+    - unset HISTFILE
+    - HISTFILE=/dev/null
+  sel_logs:
+    CommandLine|contains:
+    - rm /var/log
+    - rm -rf /var/log
+    - truncate -s 0 /var/log
+    - '> /var/log/'
+  condition: sel_hist or sel_logs
+falsepositives:
+- Logrotate-style cleanup scripts run by admins
+level: high
+x_data_sources:
+- auditd EXECVE with full command line, or Sysmon for Linux event 1
+x_triage:
+- Determine the user and session; check whether remote logging still has the original data.
+- Review commands run just before the wipe.
+- Treat as likely compromise if done by an unexpected user.
+x_splunk_spl: |-
+  index=linux sourcetype=linux_audit type=EXECVE
+  | search a0=* ("history -c" OR "unset HISTFILE" OR "truncate -s 0 /var/log" OR "rm /var/log*")
+  | table _time host auid a0 a1 a2
