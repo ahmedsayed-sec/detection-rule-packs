@@ -1,0 +1,42 @@
+title: OS Command Injection Characters in Query
+id: 955f6eb6-d2a9-5962-8c19-6ead45bf847d
+status: experimental
+description: Shell metacharacters followed by common recon commands in query parameters.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.execution
+- attack.t1059.004
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-query|contains:
+    - ';cat '
+    - '|cat '
+    - ;id
+    - '|id'
+    - '`id`'
+    - $(id)
+    - ';wget '
+    - '|wget '
+    - ';curl '
+    - '%3bcat%20'
+    - '%7cid'
+  condition: selection
+falsepositives:
+- Search terms that include these characters
+level: medium
+x_data_sources:
+- nginx/Apache access logs
+x_triage:
+- Check the app code path that takes this parameter.
+- Look for outbound connections from the web server shortly after.
+- Review for dropped files in web root or /tmp.
+x_splunk_spl: |-
+  index=web sourcetype=access_combined
+  | eval q=lower(urldecode(uri_query))
+  | where match(q,"(;|\\|)\\s*(cat|id|wget|curl|whoami)\\b")
+  | stats count by clientip uri_path
