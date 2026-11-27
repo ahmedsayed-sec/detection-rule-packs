@@ -1,0 +1,33 @@
+title: Cron Job Created or Modified
+id: 744ae743-8cce-5d59-947b-c987ca8664bb
+status: experimental
+description: File changes under cron directories or crontab edits by a non-standard process.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.persistence
+- attack.execution
+- attack.t1053.003
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection:
+    type: PATH
+    name|startswith:
+    - /etc/cron
+    - /var/spool/cron
+  condition: selection
+falsepositives:
+- Package installs that drop cron files
+- Admin maintenance
+level: medium
+x_data_sources:
+- 'auditd watches: -w /etc/cron.d -p wa, -w /var/spool/cron -p wa'
+x_triage:
+- Read the new cron entry and the script it runs.
+- Check file owner and mtime and the process that wrote it.
+- Search other hosts for the same script path or hash.
+x_splunk_spl: |-
+  index=linux sourcetype=linux_audit type=PATH (name="/etc/cron*" OR name="/var/spool/cron*")
+  | stats values(name) by host auid _time

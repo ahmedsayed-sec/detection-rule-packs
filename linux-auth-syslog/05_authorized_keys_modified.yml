@@ -1,0 +1,30 @@
+title: SSH authorized_keys File Modified
+id: 3d39fd90-ad7b-5386-ad6f-e28340c45abd
+status: experimental
+description: Write or attribute change to an authorized_keys file, a common persistence method.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.persistence
+- attack.t1098.004
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection:
+    type: PATH
+    name|endswith: /authorized_keys
+  condition: selection
+falsepositives:
+- Admin adding a key through an approved process
+- Key rotation tooling
+level: high
+x_data_sources:
+- 'auditd file watch: auditctl -w /root/.ssh/ -p wa -k ssh_keys (repeat for home directories)'
+x_triage:
+- Identify the writing process and user from the matching SYSCALL record.
+- Diff the file against the last known good copy.
+- Remove unknown keys and look for the same key on other hosts.
+x_splunk_spl: |-
+  index=linux sourcetype=linux_audit key=ssh_keys
+  | stats values(name) as files values(exe) as process by host auid _time
