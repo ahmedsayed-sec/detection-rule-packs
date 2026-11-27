@@ -1,0 +1,37 @@
+title: 'Port Scan: One Source Hitting Many Destination Ports'
+id: e47e6ea0-63b5-563a-82b9-0f82b8e0a9fa
+status: experimental
+description: One source IP reaching 50 or more distinct destination ports on a destination within five
+  minutes (denied or allowed).
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.discovery
+- attack.t1046
+logsource:
+  product: fortigate
+  service: traffic
+detection:
+  selection:
+    type: traffic
+  condition: selection
+falsepositives:
+- Approved vulnerability scanners
+- Backup or monitoring tools polling many ports
+level: medium
+x_threshold:
+  count: 50
+  window: 5m
+  by: srcip
+  distinct: dstport
+x_data_sources:
+- FortiGate traffic logs, including denied sessions (log violation traffic enabled)
+x_triage:
+- Check scanner allowlist.
+- If internal and unexpected, isolate the source and ask EDR what process is running.
+- If external, confirm exposure of the scanned services.
+x_splunk_spl: |-
+  index=network sourcetype=fortigate_traffic
+  | bin _time span=5m
+  | stats dc(dstport) as ports count by _time srcip dstip
+  | where ports>=50

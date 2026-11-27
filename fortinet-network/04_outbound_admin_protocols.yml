@@ -1,0 +1,42 @@
+title: Internal Host Connecting Out to the Internet on RDP, SMB, Telnet or WinRM
+id: 434691af-eee5-57ab-a0a5-45b400afe743
+status: experimental
+description: Allowed outbound sessions on protocols that normally stay internal. Can show lateral tooling,
+  exposure or data movement.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.lateral_movement
+- attack.exfiltration
+- attack.t1021
+- attack.t1048
+logsource:
+  product: fortigate
+  service: traffic
+detection:
+  selection:
+    type: traffic
+    action:
+    - accept
+    - close
+    dstport:
+    - '445'
+    - '3389'
+    - '23'
+    - '5985'
+    - '5986'
+  internal:
+    dstcountry: Reserved
+  condition: selection and not internal
+falsepositives:
+- Approved remote support or cloud file shares over SMB (rare)
+level: medium
+x_data_sources:
+- FortiGate traffic logs with dstcountry populated (geography database enabled)
+x_triage:
+- Find the internal host and its owner and what process opened the connection (EDR).
+- Check destination reputation and whether it appears in the IOC feed.
+- Block the port outbound if no business need.
+x_splunk_spl: |-
+  index=network sourcetype=fortigate_traffic (action=accept OR action=close) dstport IN (445,3389,23,5985,5986) dstcountry!="Reserved"
+  | stats sum(sentbyte) as bytes_out values(dstport) as ports by srcip dstip dstcountry
