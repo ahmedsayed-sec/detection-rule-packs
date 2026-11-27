@@ -1,0 +1,29 @@
+title: Shellshock Pattern in Request
+id: ee1727f7-9b0d-503e-857c-db27815abf91
+status: experimental
+description: Bash function definition in headers or query ('() { :;};'), the CVE-2014-6271 exploit string.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection:
+    c-useragent|contains: () {
+  q:
+    cs-uri-query|contains: () {
+  condition: selection or q
+falsepositives:
+- None expected
+level: high
+x_data_sources:
+- nginx/Apache access logs with user agent
+x_triage:
+- Check whether CGI/bash handlers are in use on the target.
+- Check outbound connections from the web server.
+- Block source.
+x_splunk_spl: |-
+  index=web sourcetype=access_combined ("() {")
+  | stats count by clientip uri useragent

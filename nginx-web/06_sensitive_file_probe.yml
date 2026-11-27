@@ -1,0 +1,38 @@
+title: Probe for Sensitive Files
+id: cc4674a7-fc37-5fe2-9092-3623691ca5f5
+status: experimental
+description: Requests for dotfiles, config backups and credentials files that should never be served.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.reconnaissance
+- attack.discovery
+- attack.t1595.003
+- attack.t1083
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|contains:
+    - /.env
+    - /.git/config
+    - /wp-config.php
+    - /.aws/credentials
+    - /etc/passwd
+    - /id_rsa
+    - .sql.gz
+    - /phpinfo.php
+  condition: selection
+falsepositives:
+- 'Rare: legitimate apps do not expose these paths'
+level: medium
+x_data_sources:
+- nginx/Apache access logs
+x_triage:
+- 'A 200 response means the file is exposed: remove it, rotate every secret in it, and treat the secrets
+  as leaked.'
+- Check the same client for other probes.
+- Add deny rules for dotfiles at the web server.
+x_splunk_spl: |-
+  index=web sourcetype=access_combined (uri_path="*/.env" OR uri_path="*/.git/config" OR uri_path="*/wp-config.php" OR uri_path="*/.aws/credentials")
+  | stats count values(status) as statuses by clientip uri_path
