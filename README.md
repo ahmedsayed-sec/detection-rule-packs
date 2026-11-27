@@ -1,0 +1,53 @@
+# detection-rule-packs
+
+A growing library of detection rules organised by log source. Each pack is a folder; each rule is a Sigma-format YAML file with extra fields for what an analyst needs: data requirements, ATT&CK mapping, false positives, triage steps, severity and a native Splunk SPL version.
+
+The coverage view across all packs (including my other rule repos) is in [detection-coverage-matrix](https://github.com/ahmedsayed-sec/detection-coverage-matrix).
+
+**Status: lab work.** The rules are written from public documentation and checked against small sample events in `samples.jsonl`. They have not been tuned on production data, so expect to adjust fields, thresholds and allowlists for your environment.
+
+## Packs
+
+| Pack | Log source | Rules |
+|------|-----------|-------|
+| [linux-auth-syslog](linux-auth-syslog/) | SSH, sudo, auditd on Linux (RHEL, SLES, Ubuntu) | 8 |
+| [fortinet-network](fortinet-network/) | FortiGate traffic, UTM and event logs | 8 |
+| [nginx-web](nginx-web/) | nginx and Apache access logs | 10 |
+
+Planned: active-directory, dns, proxy, email-gateway, cloud (CloudTrail, Azure, GCP), database (MSSQL, Oracle), vpn-remote-access, sysmon (deep), kubernetes-containers, SAP security logs on SLES.
+
+Related repos: [splunk-detection-rules](https://github.com/ahmedsayed-sec/splunk-detection-rules) (Windows-focused SPL), [sigma-rules-windows](https://github.com/ahmedsayed-sec/sigma-rules-windows).
+
+## Rule format
+
+```yaml
+title: ...
+id: <uuid>
+status: experimental
+description: ...
+tags: [attack.<tactic>, attack.tNNNN]
+logsource: {...}
+detection: {...}          # standard Sigma
+falsepositives: [...]
+level: medium
+x_threshold: {...}        # only for count-based rules, see below
+x_data_sources: [...]     # what must be logging for this rule to work
+x_triage: [...]           # first steps for the analyst
+x_splunk_spl: |           # native Splunk version
+```
+
+For count-based rules (brute force, scans, bursts) the Sigma `detection` block matches the single event being counted, and the threshold and window are in `x_threshold` and implemented in the SPL. Sigma's own aggregation syntax is deprecated, so I did not use it. The test runner checks the single-event match only. The SPL itself has not been run against a live Splunk.
+
+## Checks
+
+```bash
+pip install pyyaml
+python run_tests.py      # structure check + every rule against its positive and negative sample
+python build_matrix.py   # regenerate COVERAGE.md and coverage.csv
+```
+
+`run_tests.py` uses a small Sigma-subset evaluator (contains, startswith, endswith, all, re, keyword lists, and/or/not, `1 of x*`). It is for these sample tests. Use sigma-cli and your SIEM for real conversion and validation.
+
+## License
+
+MIT
