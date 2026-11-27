@@ -1,0 +1,31 @@
+title: FortiGate Administrator Account Added or Changed
+id: 48cd4835-4b8e-5e1e-9999-1ba76d046b56
+status: experimental
+description: Configuration change under system.admin, which holds administrator accounts.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.persistence
+- attack.t1136
+- attack.t1098
+logsource:
+  product: fortigate
+  service: event
+detection:
+  selection:
+    type: event
+    subtype: system
+    cfgpath|startswith: system.admin
+  condition: selection
+falsepositives:
+- Planned admin onboarding or offboarding
+level: high
+x_data_sources:
+- FortiGate event logs with configuration change auditing (cfgpath, cfgattr, user)
+x_triage:
+- Match to a change ticket.
+- Review who made the change (user, ui, srcip).
+- Diff the admin list and profile permissions against the last backup.
+x_splunk_spl: |-
+  index=network sourcetype=fortigate_event cfgpath="system.admin*"
+  | table _time devname user ui action cfgpath cfgattr

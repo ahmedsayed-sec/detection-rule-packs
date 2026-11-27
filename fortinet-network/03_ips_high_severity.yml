@@ -1,0 +1,40 @@
+title: IPS High or Critical Severity Signature Triggered
+id: d2d2e7ed-b575-5d4d-99b2-9885328befff
+status: experimental
+description: IPS signature with severity high or critical, raised against traffic that was allowed or
+  only monitored.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  product: fortigate
+  service: utm
+detection:
+  selection:
+    type: utm
+    subtype: ips
+    severity:
+    - critical
+    - high
+  allowed:
+    action:
+    - detected
+    - pass_session
+    - reset
+  condition: selection and allowed
+falsepositives:
+- Authorised vulnerability scans
+- Noisy signatures on legacy applications
+level: high
+x_data_sources:
+- FortiGate UTM IPS logs
+x_triage:
+- Identify attack name and CVE; check the destination is actually vulnerable.
+- If action was not 'dropped' or 'blocked', treat the attempt as reaching the target and check the destination
+  host logs.
+- Block the source if external and repeated.
+x_splunk_spl: |-
+  index=network sourcetype=fortigate_utm subtype=ips (severity=critical OR severity=high)
+  | stats count values(attack) as attacks values(action) as actions by srcip dstip
