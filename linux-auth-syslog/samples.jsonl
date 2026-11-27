@@ -1,0 +1,16 @@
+{"rule": "01_ssh_bruteforce_threshold.yml", "expect": true, "event": {"message": "Nov 27 10:01:02 srv1 sshd[2211]: Failed password for invalid user admin from 203.0.113.50 port 51122 ssh2"}}
+{"rule": "01_ssh_bruteforce_threshold.yml", "expect": false, "event": {"message": "Nov 27 10:01:02 srv1 sshd[2211]: Accepted publickey for deploy from 10.0.0.5 port 51122 ssh2"}}
+{"rule": "02_ssh_success_after_failures.yml", "expect": true, "event": {"message": "Nov 27 10:05:40 srv1 sshd[2300]: Accepted password for alice from 203.0.113.50 port 51300 ssh2"}}
+{"rule": "02_ssh_success_after_failures.yml", "expect": false, "event": {"message": "Nov 27 10:05:40 srv1 sshd[2300]: Accepted publickey for alice from 10.0.0.9 port 51300 ssh2"}}
+{"rule": "03_ssh_root_login.yml", "expect": true, "event": {"message": "Nov 27 11:00:00 srv1 sshd[2400]: Accepted publickey for root from 198.51.100.7 port 40000 ssh2"}}
+{"rule": "03_ssh_root_login.yml", "expect": false, "event": {"message": "Nov 27 11:00:00 srv1 sshd[2400]: Accepted publickey for alice from 198.51.100.7 port 40000 ssh2"}}
+{"rule": "04_new_user_created.yml", "expect": true, "event": {"Image": "/usr/sbin/useradd", "CommandLine": "useradd -m -s /bin/bash backup2"}}
+{"rule": "04_new_user_created.yml", "expect": false, "event": {"Image": "/usr/bin/ls", "CommandLine": "ls -la"}}
+{"rule": "05_authorized_keys_modified.yml", "expect": true, "event": {"type": "PATH", "name": "/home/bob/.ssh/authorized_keys"}}
+{"rule": "05_authorized_keys_modified.yml", "expect": false, "event": {"type": "PATH", "name": "/home/bob/.bashrc"}}
+{"rule": "06_cron_persistence.yml", "expect": true, "event": {"type": "PATH", "name": "/etc/cron.d/update-check"}}
+{"rule": "06_cron_persistence.yml", "expect": false, "event": {"type": "PATH", "name": "/etc/hosts"}}
+{"rule": "07_log_tampering.yml", "expect": true, "event": {"Image": "/bin/bash", "CommandLine": "truncate -s 0 /var/log/secure"}}
+{"rule": "07_log_tampering.yml", "expect": false, "event": {"Image": "/bin/bash", "CommandLine": "tail -n 50 /var/log/secure"}}
+{"rule": "08_sudo_shell_escalation.yml", "expect": true, "event": {"message": "Nov 27 12:00:01 srv1 sudo:   alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/bin/bash"}}
+{"rule": "08_sudo_shell_escalation.yml", "expect": false, "event": {"message": "Nov 27 12:00:01 srv1 sudo:   alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/systemctl status sshd"}}
