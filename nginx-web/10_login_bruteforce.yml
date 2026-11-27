@@ -1,0 +1,43 @@
+title: Login Endpoint Brute Force
+id: 10103a52-ac8e-5740-aa17-1c582f83ed88
+status: experimental
+description: 20 or more POST requests to a login path with 401 or 403 responses from one IP in five minutes.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.credential_access
+- attack.t1110.003
+- attack.t1110.004
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-method: POST
+    sc-status:
+    - '401'
+    - '403'
+    cs-uri-stem|contains:
+    - /login
+    - /signin
+    - /wp-login.php
+    - /admin
+  condition: selection
+falsepositives:
+- Users behind a shared NAT with a broken saved password
+level: medium
+x_threshold:
+  count: 20
+  window: 5m
+  by: c-ip
+x_data_sources:
+- nginx/Apache access logs. Only works if the app returns 401/403 on failure; many apps return 200, so
+  check yours.
+x_triage:
+- Check if any attempt from the IP returned a success (302 or 200 with a different size).
+- Look at the usernames targeted (application logs).
+- Enable rate limiting (limit_req) and lockout or MFA.
+x_splunk_spl: |-
+  index=web sourcetype=access_combined method=POST (uri_path="*/login*" OR uri_path="*/wp-login.php") (status=401 OR status=403)
+  | bin _time span=5m
+  | stats count by _time clientip uri_path
+  | where count>=20
