@@ -1,0 +1,37 @@
+title: Path Traversal Attempt in Request
+id: ad270ae4-5bbc-5465-8391-74cfa64e17be
+status: experimental
+description: Request containing directory traversal sequences, plain or URL-encoded.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-query|contains:
+    - ../
+    - ..%2f
+    - '%2e%2e%2f'
+    - ..\
+    - '%2e%2e/'
+  stem:
+    cs-uri-stem|contains:
+    - ../
+    - '%2e%2e%2f'
+    - ..%2f
+  condition: selection or stem
+falsepositives:
+- Rare legitimate apps that pass relative paths in parameters
+level: medium
+x_data_sources:
+- nginx/Apache access logs with the full request URI (not truncated)
+x_triage:
+- 'Check status code: 200 with large size on a sensitive file means likely success.'
+- See whether the same client tried other payloads.
+- Verify the application normalises paths; patch if not.
+x_splunk_spl: |-
+  index=web sourcetype=access_combined (uri_query="*../*" OR uri_query="*%2e%2e%2f*" OR uri_path="*../*")
+  | stats count values(status) as statuses by clientip uri_path
