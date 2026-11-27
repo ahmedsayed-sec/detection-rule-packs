@@ -1,0 +1,38 @@
+title: SQL Injection Patterns in Query String
+id: 57fe3ed1-f044-5dad-b7fa-8a1171d7cf7f
+status: experimental
+description: Common SQL injection strings in the request query.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-query|contains:
+    - union select
+    - union%20select
+    - ''' or 1=1'
+    - '%27%20or%201%3d1'
+    - sleep(
+    - benchmark(
+    - information_schema
+    - waitfor delay
+  condition: selection
+falsepositives:
+- Security scanners
+- Search pages where users legitimately type SQL words
+level: high
+x_data_sources:
+- nginx/Apache access logs. POST bodies are not logged by default, so POST injection is not covered.
+x_triage:
+- Review status and response size for the request and the ones around it.
+- Check the database or application error logs for SQL errors at the same time.
+- Block the source and review the parameter for parameterised queries.
+x_splunk_spl: |-
+  index=web sourcetype=access_combined
+  | eval q=lower(urldecode(uri_query))
+  | where like(q,"%union select%") OR like(q,"%information_schema%") OR like(q,"%sleep(%") OR like(q,"%' or 1=1%")
+  | stats count values(status) by clientip uri_path

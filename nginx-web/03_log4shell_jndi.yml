@@ -1,0 +1,33 @@
+title: Log4Shell JNDI Lookup in Request
+id: 19d7e931-729b-550f-92fc-4af41b48ff84
+status: experimental
+description: '${jndi: strings in the URI or user agent, the exploitation pattern for CVE-2021-44228. Still
+  scanned for in 2026.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-query|contains:
+    - '${jndi:'
+    - '%24%7bjndi:'
+  ua:
+    c-useragent|contains: '${jndi:'
+  condition: selection or ua
+falsepositives:
+- Scanner traffic from your own security team
+level: critical
+x_data_sources:
+- nginx/Apache access logs including user agent. Headers other than User-Agent and Referer are not logged
+  by default.
+x_triage:
+- If the backend runs Java, check the Log4j version and outbound connections to the callback host.
+- Look for DNS queries to the callback domain.
+- Hunt other logged headers if you log them.
+x_splunk_spl: |-
+  index=web sourcetype=access_combined ("${jndi:" OR "%24%7bjndi")
+  | stats count by clientip useragent uri
