@@ -1,0 +1,40 @@
+title: Allowed Traffic to IP on Threat Intel Blocklist
+id: 9b99fab1-7319-54d5-bb7e-950fb4dfcd36
+status: experimental
+description: Firewall allowed a session to an IP present in an indicator list (for example the CSV produced
+  by threat-intel-aggregator).
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.command_and_control
+- attack.t1071
+logsource:
+  product: fortigate
+  service: traffic
+detection:
+  selection:
+    type: traffic
+    action:
+    - accept
+    - close
+  condition: selection
+falsepositives:
+- Stale or over-broad indicators (shared hosting, CDN IPs)
+- Researcher or sandbox traffic
+level: high
+x_threshold:
+  count: 1
+  window: 1d
+  by: dstip
+  note: match requires the IOC lookup; see SPL
+x_data_sources:
+- FortiGate traffic logs plus a Splunk lookup, ioc_ips.csv, with an 'ip' column
+x_triage:
+- Check the indicator source, age and confidence.
+- Identify the internal host and review its process and DNS activity.
+- If confirmed, isolate and add an enforced block.
+x_splunk_spl: |-
+  index=network sourcetype=fortigate_traffic (action=accept OR action=close)
+  | lookup ioc_ips.csv ip as dstip OUTPUT source as ioc_source
+  | where isnotnull(ioc_source)
+  | stats count values(ioc_source) by srcip dstip

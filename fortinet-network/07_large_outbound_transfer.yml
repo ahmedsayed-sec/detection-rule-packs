@@ -1,0 +1,38 @@
+title: Unusually Large Outbound Transfer
+id: 5bcdd51e-5cca-5ea1-9267-4837c5e6159c
+status: experimental
+description: Single session sending more than 500 MB to an external address.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.exfiltration
+- attack.t1041
+logsource:
+  product: fortigate
+  service: traffic
+detection:
+  selection:
+    type: traffic
+    action:
+    - accept
+    - close
+  external:
+    dstcountry|re: ^(?!Reserved).+
+  condition: selection and external
+falsepositives:
+- Cloud backups, software updates uploaded to vendors, video calls
+level: medium
+x_threshold:
+  count: 1
+  window: session
+  by: sentbyte
+  note: sentbyte > 500000000; see SPL
+x_data_sources:
+- FortiGate traffic logs with sentbyte and dstcountry
+x_triage:
+- Resolve the destination and see if it is a known backup or SaaS endpoint.
+- Check what the host and user normally send.
+- If unknown, capture session details and escalate as possible exfiltration.
+x_splunk_spl: |-
+  index=network sourcetype=fortigate_traffic dstcountry!="Reserved" sentbyte>500000000
+  | stats sum(sentbyte) as bytes by srcip dstip dstcountry user
