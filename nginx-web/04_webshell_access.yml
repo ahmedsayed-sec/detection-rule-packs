@@ -1,0 +1,45 @@
+title: Suspicious Command Parameter on Script in Upload or Temp Path
+id: 3c158288-d7ab-5c62-af8b-f48933666c2d
+status: experimental
+description: Requests to a script under an upload, image or temp directory with command-like parameters,
+  typical of web shell use.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.persistence
+- attack.t1505.003
+logsource:
+  category: webserver
+detection:
+  path:
+    cs-uri-stem|contains:
+    - /uploads/
+    - /upload/
+    - /images/
+    - /tmp/
+    - /files/
+    cs-uri-stem|endswith:
+    - .php
+    - .jsp
+    - .aspx
+  cmd:
+    cs-uri-query|contains:
+    - cmd=
+    - exec=
+    - command=
+    - whoami
+    - /bin/sh
+    - powershell
+  condition: path and cmd
+falsepositives:
+- Rare upload handlers that legitimately take a 'command' parameter
+level: high
+x_data_sources:
+- nginx/Apache access logs
+x_triage:
+- Fetch the file from disk (not via HTTP) and check content and creation time.
+- Find the upload request that created it.
+- Look for child processes of the web server user (see soc-incident-playbooks web shell playbook).
+x_splunk_spl: |-
+  index=web sourcetype=access_combined (uri_path="*/uploads/*" OR uri_path="*/upload/*" OR uri_path="*/tmp/*") (uri_path="*.php" OR uri_path="*.jsp" OR uri_path="*.aspx") (uri_query="*cmd=*" OR uri_query="*whoami*")
+  | stats count values(status) by clientip uri_path

@@ -1,0 +1,36 @@
+title: Known Scanner or Attack Tool User Agent
+id: 601a3fc1-7bd5-582d-8ae4-e548336cb514
+status: experimental
+description: User agents of common scanning and exploitation tools.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.reconnaissance
+- attack.t1595.002
+logsource:
+  category: webserver
+detection:
+  selection:
+    c-useragent|contains:
+    - sqlmap
+    - nikto
+    - nmap scripting engine
+    - gobuster
+    - wfuzz
+    - dirbuster
+    - masscan
+    - zgrab
+    - nuclei
+  condition: selection
+falsepositives:
+- Your own approved scanning
+level: low
+x_data_sources:
+- nginx/Apache access logs with user agent
+x_triage:
+- Low severity alone. Correlate with 4xx counts and payload rules from the same IP.
+- Add repeat offenders to a blocklist.
+- Ignore known internal scanner IPs via an allowlist.
+x_splunk_spl: |-
+  index=web sourcetype=access_combined useragent IN ("*sqlmap*","*nikto*","*gobuster*","*wfuzz*","*nuclei*","*masscan*")
+  | stats count by clientip useragent
