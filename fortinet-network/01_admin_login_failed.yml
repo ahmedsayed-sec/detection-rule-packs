@@ -1,0 +1,38 @@
+title: FortiGate Admin Login Failed
+id: 59fea3b9-8a7f-5567-af4e-6473363e7c05
+status: experimental
+description: Failed administrative login to the FortiGate. Repeated failures suggest password guessing
+  against the management interface.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.credential_access
+- attack.t1110
+logsource:
+  product: fortigate
+  service: event
+detection:
+  selection:
+    type: event
+    subtype: system
+    logdesc: Admin login failed
+  condition: selection
+falsepositives:
+- Admin typo
+- Monitoring system with an expired API or SSH credential
+level: medium
+x_threshold:
+  count: 3
+  window: 10m
+  by: srcip
+x_data_sources:
+- FortiGate event logs (system) forwarded by syslog
+x_triage:
+- 'Check srcip: management network, VPN pool or the internet.'
+- If the management interface is reachable from WAN, restrict it with trusted hosts immediately.
+- Check for a later successful admin login from the same source.
+x_splunk_spl: |-
+  index=network sourcetype=fortigate_event logdesc="Admin login failed"
+  | bin _time span=10m
+  | stats count values(user) as users by _time srcip devname
+  | where count>=3
