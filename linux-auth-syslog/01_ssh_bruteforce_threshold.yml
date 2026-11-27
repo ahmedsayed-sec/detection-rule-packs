@@ -1,0 +1,38 @@
+title: 'SSH Brute Force: Many Failed Logins From One Source'
+id: c431429c-61b8-5ccc-a3be-09d4f878d1a7
+status: experimental
+description: Ten or more failed SSH password or invalid-user attempts from one source IP within five minutes.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.credential_access
+- attack.t1110.001
+logsource:
+  product: linux
+  service: auth
+detection:
+  selection:
+  - Failed password for
+  - Invalid user
+  condition: selection
+falsepositives:
+- Vulnerability scanner or monitoring probe with a wrong credential
+- Misconfigured automation retrying with a stale password
+level: medium
+x_threshold:
+  count: 10
+  window: 5m
+  by: src_ip
+x_data_sources:
+- sshd messages from /var/log/secure (RHEL, SLES) or /var/log/auth.log (Debian, Ubuntu)
+x_triage:
+- Check whether the source IP is internal, a known scanner or on the threat-intel blocklist.
+- Look for an 'Accepted' line from the same source after the failures (see ssh_success_after_failures).
+- If external and persistent, block at the firewall and confirm password auth is disabled for exposed
+  hosts.
+x_splunk_spl: |-
+  index=linux sourcetype=linux_secure ("Failed password" OR "Invalid user")
+  | rex "from (?<src_ip>\d+\.\d+\.\d+\.\d+)"
+  | bin _time span=5m
+  | stats count dc(user) as users by _time src_ip host
+  | where count>=10

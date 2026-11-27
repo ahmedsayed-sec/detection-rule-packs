@@ -1,0 +1,39 @@
+title: SSH Login Succeeded Shortly After Repeated Failures
+id: cab11ebf-fdb7-57fc-84dd-cb2baffd7ba3
+status: experimental
+description: A successful SSH login from a source that produced several failures in the preceding 10 minutes.
+  Possible successful brute force.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.credential_access
+- attack.t1110
+- attack.initial_access
+- attack.t1078
+logsource:
+  product: linux
+  service: auth
+detection:
+  selection:
+  - Accepted password for
+  condition: selection
+falsepositives:
+- User who mistyped their password a few times then logged in
+level: high
+x_threshold:
+  count: 1
+  window: 10m
+  by: src_ip
+  note: needs a join with prior failures; see SPL
+x_data_sources:
+- sshd messages from the auth log
+x_triage:
+- Confirm with the account owner whether they just logged in.
+- List commands run in the session (auditd or shell history) and any new keys or cron entries.
+- If not the owner, lock the account, kill the session and rotate credentials.
+x_splunk_spl: |-
+  index=linux sourcetype=linux_secure ("Failed password" OR "Accepted password")
+  | rex "(?<outcome>Failed|Accepted) password for (invalid user )?(?<user>\S+) from (?<src_ip>\S+)"
+  | sort 0 src_ip _time
+  | streamstats time_window=10m count(eval(outcome="Failed")) as prior_fail by src_ip
+  | where outcome="Accepted" AND prior_fail>=5
