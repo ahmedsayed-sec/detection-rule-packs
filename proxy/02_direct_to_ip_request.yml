@@ -1,0 +1,37 @@
+title: HTTP Request to a Bare IP Address Instead of a Hostname
+id: ba629fd5-02f3-5a01-8015-dfdfaee41afd
+status: experimental
+description: A request whose authority is a bare IP rather than a hostname. Browsers almost never do this
+  on their own; hardcoded C2 and staging URLs often skip DNS entirely.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.command_and_control
+- attack.t1071.001
+logsource:
+  category: proxy
+detection:
+  selection:
+    dest|re: ^\d{1,3}(\.\d{1,3}){3}$
+  internal:
+    dest|startswith:
+    - '10.'
+    - 192.168.
+    - 172.16.
+  condition: selection and not internal
+falsepositives:
+- Appliance and printer management pages bookmarked by IP
+- Legacy internal apps addressed by IP (allowlist them)
+level: low
+x_data_sources:
+- Proxy logs with the destination host field separate from the URL path
+x_triage:
+- Look up the IP in passive DNS and your intel watchlists; no reverse DNS and no owner is a bad sign.
+- Check what process on the host made the request (Sysmon 3 or EDR network connect).
+- Repeated requests on a timer from one host is stronger than a single hit.
+x_splunk_spl: |-
+  index=proxy
+  | regex dest="^\d{1,3}(\.\d{1,3}){3}$"
+  | where NOT cidrmatch("10.0.0.0/8", dest) AND NOT cidrmatch("192.168.0.0/16", dest)
+  | stats count values(url) as urls by src_ip dest
+  | sort -count

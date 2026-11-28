@@ -1,0 +1,32 @@
+title: CONNECT Tunnel to a Non-Standard Port
+id: 6764dcc4-c714-5220-b668-e9f31d5207b4
+status: experimental
+description: An HTTP CONNECT to a destination port other than 443. CONNECT is meant for TLS tunneling
+  to 443; other ports are common for hiding SSH, RDP or custom C2 inside the proxy.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.command_and_control
+- attack.t1572
+logsource:
+  category: proxy
+detection:
+  selection:
+    method: CONNECT
+  standard:
+    dest_port: '443'
+  condition: selection and not standard
+falsepositives:
+- Developers tunneling to staging services on odd ports
+- Some VPN clients tunnel over CONNECT to 8443 or similar
+level: medium
+x_data_sources:
+- Proxy logs with method and destination port
+x_triage:
+- 'Identify the destination and port: 22, 3389 or 1080 are the interesting ones.'
+- Check duration and bytes; a long-lived high-volume CONNECT is a tunnel, a short failed one is a probe.
+- Confirm with the user whether an approved tool (VPN client, dev tooling) explains it.
+x_splunk_spl: |-
+  index=proxy method=CONNECT NOT dest_port=443
+  | stats count sum(bytes_out) as out by src_ip dest dest_port
+  | sort -out

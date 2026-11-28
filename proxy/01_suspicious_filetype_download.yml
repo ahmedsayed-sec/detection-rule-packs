@@ -1,0 +1,43 @@
+title: Executable or Script Downloaded From the Web
+id: c3fbacbb-8e63-5c17-89d1-8a93cc89e538
+status: experimental
+description: An allowed request for an executable or script file type (.exe, .msi, .dll, .scr, .ps1, .vbs,
+  .js, .jar). Most users never download these directly; malware staging does.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.command_and_control
+- attack.t1105
+logsource:
+  category: proxy
+detection:
+  selection:
+    action:
+    - ALLOW
+    - allow
+    - allowed
+    url|endswith:
+    - .exe
+    - .msi
+    - .dll
+    - .scr
+    - .ps1
+    - .vbs
+    - .js
+    - .jar
+  condition: selection
+falsepositives:
+- IT staff pulling installers or admin tools
+- Software-update systems fetching signed binaries
+level: medium
+x_data_sources:
+- Proxy logs with full URL and action (Squid, Blue Coat, Zscaler, SWG)
+x_triage:
+- Check the domain's reputation and registration age; a download from a newly registered or uncategorised
+  domain is the priority case.
+- Identify the requesting user and process; confirm whether the file reached the endpoint (EDR file-create).
+- Hash the downloaded file and look it up in VirusTotal or your intel watchlists.
+x_splunk_spl: |-
+  index=proxy action=allowed (url="*.exe" OR url="*.msi" OR url="*.dll" OR url="*.scr" OR url="*.ps1" OR url="*.vbs" OR url="*.js" OR url="*.jar")
+  | stats count values(url) as urls by src_ip user
+  | sort -count

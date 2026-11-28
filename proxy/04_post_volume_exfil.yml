@@ -1,0 +1,41 @@
+title: Large Outbound POST Volume to One Domain (Possible Exfiltration)
+id: e62195a1-0424-5925-848e-0b9022a0de44
+status: experimental
+description: More than 50 MB uploaded to a single external domain by one host in one hour. Browsers upload
+  rarely and in small amounts; staged exfil over HTTPS POST is steady and large.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.exfiltration
+- attack.t1567.002
+logsource:
+  category: proxy
+detection:
+  selection:
+    method: POST
+    action:
+    - ALLOW
+    - allow
+    - allowed
+  condition: selection
+falsepositives:
+- Cloud backup or sync clients (OneDrive, Google Drive, Dropbox)
+- Video uploads, large form submissions, CI artifact pushes
+level: medium
+x_threshold:
+  count: 50
+  window: 1h
+  by: src_ip
+x_data_sources:
+- Proxy logs with method, bytes_out and per-domain aggregation
+x_triage:
+- Compare the destination against your approved sync/backup services first.
+- 'Look at the timing pattern: uniform intervals and uniform sizes suggest tooling, not a person.'
+- Check the destination domain's age and category; exfil to a newly registered domain is the priority
+  case.
+x_splunk_spl: |-
+  index=proxy method=POST action=allowed
+  | bin _time span=1h
+  | stats sum(bytes_out) as out count by _time src_ip dest
+  | where out>52428800
+  | sort -out
