@@ -1,0 +1,35 @@
+title: Password-Protected Archive Attachment
+id: 5d155820-853f-53a7-bf7f-fd2be3e35bc8
+status: experimental
+description: 'An inbound encrypted ZIP/7z/RAR attachment. Encryption defeats gateway content scanning,
+  which is exactly why attackers use it; the password rides in the message body (''password: invoice123'').'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.defense_evasion
+- attack.t1027
+logsource:
+  category: email
+detection:
+  selection:
+    direction: inbound
+    attachment_ext|endswith:
+    - .zip
+    - .7z
+    - .rar
+    encrypted: 'true'
+  condition: selection
+falsepositives:
+- Some legacy business processes still exchange password-protected archives
+- HR documents sent encrypted (verify the sender)
+level: medium
+x_data_sources:
+- Gateway logs that flag encrypted archives (most SEGs detect this)
+x_triage:
+- Detonate the attachment in a sandbox with the password from the body.
+- If undeliverable to a sandbox, treat the sender as hostile until the user confirms the business context.
+- Search for other mail from the same sender or with the same archive hash.
+x_splunk_spl: |-
+  index=email direction=inbound encrypted=true (attachment_ext="*.zip" OR attachment_ext="*.7z" OR attachment_ext="*.rar")
+  | stats count values(recipients) as rcpts by from subject attachment_ext
+  | sort -count

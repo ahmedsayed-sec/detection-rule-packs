@@ -1,0 +1,36 @@
+title: Same Subject to Many Recipients (Phishing Campaign Burst)
+id: 5c8346ea-e502-5d70-bde4-6aa8c3636499
+status: experimental
+description: The same subject line delivered to twenty or more recipients within ten minutes. Legitimate
+  bulk mail comes from known platforms; a burst from a fresh external sender is a campaign landing.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.initial_access
+- attack.t1566
+logsource:
+  category: email
+detection:
+  selection:
+    direction: inbound
+  condition: selection
+falsepositives:
+- Legitimate newsletters and HR announcements (allowlist known bulk senders)
+- Monitoring alerts mailed to a distribution list
+level: medium
+x_threshold:
+  count: 20
+  window: 10m
+  by: subject
+x_data_sources:
+- Gateway logs with subject and recipient per message
+x_triage:
+- 'Read one copy: credential lure, invoice lure or attachment?'
+- Quarantine every copy, not just reported ones.
+- Check who clicked or opened attachments and start from those users.
+x_splunk_spl: |-
+  index=email direction=inbound
+  | bin _time span=10m
+  | stats dc(recipients) as rcpts values(from) as senders by _time subject
+  | where rcpts>=20
+  | sort -rcpts

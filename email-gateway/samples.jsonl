@@ -1,0 +1,12 @@
+{"rule": "01_executable_attachment.yml", "expect": true, "event": {"direction": "inbound", "from": "ap@example.net", "subject": "Invoice 4471", "attachment_ext": "invoice.iso", "verdict": "delivered"}}
+{"rule": "01_executable_attachment.yml", "expect": false, "event": {"direction": "inbound", "from": "colleague@example.com", "subject": "Slides", "attachment_ext": "deck.pdf", "verdict": "delivered"}}
+{"rule": "02_reply_to_mismatch_freemail.yml", "expect": true, "event": {"direction": "inbound", "from_domain": "acme-supplies.example.net", "reply_to_domain": "acme.supplies.ap@gmail.com", "subject": "Updated bank details"}}
+{"rule": "02_reply_to_mismatch_freemail.yml", "expect": false, "event": {"direction": "inbound", "from_domain": "newsletter.example.com", "reply_to_domain": "newsletter.example.com", "subject": "Weekly digest"}}
+{"rule": "03_dmarc_fail_own_domain.yml", "expect": true, "event": {"direction": "inbound", "from_domain": "example.com", "dmarc": "fail", "spf": "fail", "dkim": "fail", "subject": "Password expires today", "src_ip": "203.0.113.9"}}
+{"rule": "03_dmarc_fail_own_domain.yml", "expect": false, "event": {"direction": "inbound", "from_domain": "example.com", "dmarc": "pass", "spf": "pass", "dkim": "pass", "subject": "Standup notes", "src_ip": "10.0.0.5"}}
+{"rule": "04_malicious_url_click.yml", "expect": true, "event": {"event": "url_click", "user": "ahmed@example.com", "url": "https://secure-login.example.xyz/verify", "verdict": "phishing"}}
+{"rule": "04_malicious_url_click.yml", "expect": false, "event": {"event": "url_click", "user": "ahmed@example.com", "url": "https://www.example.com/pricing", "verdict": "clean"}}
+{"rule": "05_same_subject_burst.yml", "expect": true, "event": {"direction": "inbound", "subject": "Urgent: unpaid invoice", "from": "billing@example.net", "recipients": "finance-team@example.com"}}
+{"rule": "05_same_subject_burst.yml", "expect": false, "event": {"direction": "outbound", "subject": "Re: lunch Friday", "from": "ahmed@example.com", "recipients": "colleague@example.com"}}
+{"rule": "06_encrypted_archive_attachment.yml", "expect": true, "event": {"direction": "inbound", "from": "ap@example.net", "subject": "Invoice 4471", "attachment_ext": "invoice.zip", "encrypted": "true"}}
+{"rule": "06_encrypted_archive_attachment.yml", "expect": false, "event": {"direction": "inbound", "from": "colleague@example.com", "subject": "Logs", "attachment_ext": "logs.zip", "encrypted": "false"}}
