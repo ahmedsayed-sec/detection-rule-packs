@@ -1,0 +1,44 @@
+title: VPC Firewall Rule Opened to 0.0.0.0/0
+id: bd6f2fa6-85fe-56cd-9b61-190caabacf43
+status: experimental
+description: A firewall rule created or patched with an ingress source of 0.0.0.0/0. Combined with an
+  SSH or RDP allow, it exposes the instances to the internet; combined with a database port it is a data
+  breach waiting for a scanner. Attackers add these to reach a compromised instance after their first
+  access path is closed.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.defense_evasion
+- attack.t1562.007
+logsource:
+  product: gcp
+  service: audit
+detection:
+  selection_method:
+    protoPayload.methodName:
+    - v1.compute.firewalls.insert
+    - v1.compute.firewalls.patch
+    - compute.firewalls.insert
+    - compute.firewalls.patch
+  selection_cidr:
+    protoPayload.request|contains:
+    - 0.0.0.0/0
+  condition: selection_method and selection_cidr
+falsepositives:
+- Public load balancer health-check ranges added deliberately (those use Google's published ranges, not
+  0.0.0.0/0)
+- Temporary debugging rule that was never removed
+level: medium
+x_data_sources:
+- Cloud Audit Logs, Admin Activity for compute.googleapis.com
+- protoPayload.request (sourceRanges, allowed ports), protoPayload.resourceName
+x_triage:
+- 'Read the allowed ports: 22, 3389, 3306, 5432, 6379 to 0.0.0.0/0 is an exposure, not a change request.'
+- Check VPC flow logs for connections to the affected instances since the rule appeared.
+- Confirm with the change owner and remove the rule if unapproved; a rule added right after a suspicious
+  IAM change is escalation.
+x_splunk_spl: |-
+  index=gcp sourcetype=gcp:pubsub:message ("protoPayload.methodName"="v1.compute.firewalls.insert" OR "protoPayload.methodName"="v1.compute.firewalls.patch")
+  | search "protoPayload.request"="*0.0.0.0/0*"
+  | table _time "protoPayload.authenticationInfo.principalEmail" "protoPayload.resourceName" "protoPayload.request"
+  | sort -_time
