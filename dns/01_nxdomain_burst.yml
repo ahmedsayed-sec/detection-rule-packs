@@ -1,0 +1,39 @@
+title: Burst of NXDOMAIN Responses From One Host (Possible DGA)
+id: 548b6bb3-fb2e-50f0-8b46-2d103a555b69
+status: experimental
+description: Twenty or more NXDOMAIN answers to one host within five minutes. Malware with a domain-generation
+  algorithm resolves hundreds of random names, most of which do not exist.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.command_and_control
+- attack.t1568.002
+logsource:
+  category: dns
+detection:
+  selection:
+    rcode|contains: NXDOMAIN
+  condition: selection
+falsepositives:
+- Misconfigured application retrying a dead name in a loop
+- Browser with a broken search-domain suffix list
+- Ad/tracker blocking at the resolver
+level: medium
+x_threshold:
+  count: 20
+  window: 5m
+  by: src_ip
+x_data_sources:
+- DNS responses with response code (Windows DNS analytical log, BIND querylog with responses, Zeek dns.log
+  rcode_name, Infoblox)
+x_triage:
+- 'List the queried names: random-looking strings across one parent (or many parents) is DGA; one repeated
+  name is a misconfiguration.'
+- Check the host for the process issuing the queries (Sysmon 22 gives the process on Windows).
+- If DGA-like, isolate the host and sinkhole the observed names while scoping.
+x_splunk_spl: |-
+  index=dns rcode=NXDOMAIN
+  | bin _time span=5m
+  | stats count dc(query) as names by _time src
+  | where count>=20
+  | sort -count
