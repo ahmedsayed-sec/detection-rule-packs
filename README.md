@@ -17,8 +17,10 @@ The coverage view across all packs (including my other rule repos) is in [detect
 | [dns](dns/) | DNS query logs: NXDOMAIN bursts, tunnelling patterns, zone transfer, high-risk TLDs | 6 |
 | [proxy](proxy/) | Web proxy / SWG logs: tool downloads, direct-to-IP, CONNECT tunnels, POST exfil, user agents | 6 |
 | [email-gateway](email-gateway/) | Secure email gateway logs: malicious attachments, BEC reply-to, DMARC fail, URL clicks, campaign bursts | 6 |
+| [vpn-remote-access](vpn-remote-access/) | VPN / remote access: auth bursts, unexpected countries, concurrent sessions, admin logins, MFA fatigue | 6 |
+| [aws-cloudtrail](aws-cloudtrail/) | AWS CloudTrail: root use, log tampering, IAM privilege grants, open security groups, key persistence | 6 |
 
-Planned: cloud (CloudTrail, Azure, GCP), database (MSSQL, Oracle), vpn-remote-access, sysmon (deep), kubernetes-containers, SAP security logs on SLES.
+Planned: azure + gcp, database (MSSQL, Oracle), sysmon (deep), kubernetes-containers, SAP security logs on SLES.
 
 Related repos: [splunk-detection-rules](https://github.com/ahmedsayed-sec/splunk-detection-rules) (Windows-focused SPL), [sigma-rules-windows](https://github.com/ahmedsayed-sec/sigma-rules-windows).
 
