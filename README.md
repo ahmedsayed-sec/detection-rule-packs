@@ -13,8 +13,9 @@ The coverage view across all packs (including my other rule repos) is in [detect
 | [linux-auth-syslog](linux-auth-syslog/) | SSH, sudo, auditd on Linux (RHEL, SLES, Ubuntu) | 8 |
 | [fortinet-network](fortinet-network/) | FortiGate traffic, UTM and event logs | 8 |
 | [nginx-web](nginx-web/) | nginx and Apache access logs | 10 |
+| [active-directory](active-directory/) | AD account attacks and directory abuse from DC Security logs | 6 |
 
-Planned: active-directory, dns, proxy, email-gateway, cloud (CloudTrail, Azure, GCP), database (MSSQL, Oracle), vpn-remote-access, sysmon (deep), kubernetes-containers, SAP security logs on SLES.
+Planned: dns, proxy, email-gateway, cloud (CloudTrail, Azure, GCP), database (MSSQL, Oracle), vpn-remote-access, sysmon (deep), kubernetes-containers, SAP security logs on SLES.
 
 Related repos: [splunk-detection-rules](https://github.com/ahmedsayed-sec/splunk-detection-rules) (Windows-focused SPL), [sigma-rules-windows](https://github.com/ahmedsayed-sec/sigma-rules-windows).
 
