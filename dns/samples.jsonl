@@ -1,0 +1,12 @@
+{"rule": "01_nxdomain_burst.yml", "expect": true, "event": {"query": "xkqjzvwe12.example-cdn.net", "rcode": "NXDOMAIN", "src_ip": "10.0.0.44"}}
+{"rule": "01_nxdomain_burst.yml", "expect": false, "event": {"query": "updates.example.com", "rcode": "NOERROR", "src_ip": "10.0.0.44"}}
+{"rule": "02_long_query_name.yml", "expect": true, "event": {"query": "aWYgbWF5IGJlIHNtYWxsQnV0SSVDYW4gY2FycnlBbG90T2ZEYXRh.aWYgbWF5IGJlIHNtYWxsQnV0SSVDYW4gY2FycnlBbG90T2ZEYXRh.enc0ded.c2-tunnel.example.net", "rcode": "NOERROR", "src_ip": "10.0.0.44"}}
+{"rule": "02_long_query_name.yml", "expect": false, "event": {"query": "login.microsoftonline.com", "rcode": "NOERROR", "src_ip": "10.0.0.44"}}
+{"rule": "03_many_labels_query.yml", "expect": true, "event": {"query": "a.b.c.d.e.f.data-pipe.example.net", "rcode": "NOERROR", "src_ip": "10.0.0.44"}}
+{"rule": "03_many_labels_query.yml", "expect": false, "event": {"query": "www.example.com", "rcode": "NOERROR", "src_ip": "10.0.0.44"}}
+{"rule": "04_txt_query_volume.yml", "expect": true, "event": {"query": "chunk-0041.exfil.example.net", "record_type": "TXT", "src_ip": "10.0.0.44"}}
+{"rule": "04_txt_query_volume.yml", "expect": false, "event": {"query": "example.com", "record_type": "A", "src_ip": "10.0.0.44"}}
+{"rule": "05_zone_transfer_attempt.yml", "expect": true, "event": {"query": "corp.example.local", "record_type": "AXFR", "src_ip": "10.0.0.99"}}
+{"rule": "05_zone_transfer_attempt.yml", "expect": false, "event": {"query": "corp.example.local", "record_type": "SOA", "src_ip": "10.0.0.2"}}
+{"rule": "06_high_risk_tld_query.yml", "expect": true, "event": {"query": "update-service-now.cf", "rcode": "NOERROR", "src_ip": "10.0.0.44"}}
+{"rule": "06_high_risk_tld_query.yml", "expect": false, "event": {"query": "www.bbc.co.uk", "rcode": "NOERROR", "src_ip": "10.0.0.44"}}

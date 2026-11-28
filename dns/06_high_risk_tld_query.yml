@@ -1,0 +1,35 @@
+title: Query to a High-Abuse Free TLD
+id: 67fe1beb-ee39-5ac6-bcd6-2d828c0955e9
+status: experimental
+description: A query for a name under a free-registration TLD that is heavily abused for C2 and phishing
+  (.tk, .ml, .ga, .cf, .gq). Weak alone; useful stacked with other signals.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.command_and_control
+- attack.t1071.004
+logsource:
+  category: dns
+detection:
+  selection:
+    query|endswith:
+    - .tk
+    - .ml
+    - .ga
+    - .cf
+    - .gq
+  condition: selection
+falsepositives:
+- Legitimate small sites hosted on free TLDs
+- Marketing or short-link services
+level: low
+x_data_sources:
+- DNS query logs with the full qname
+x_triage:
+- 'Check how many hosts queried the same name: one host is a click, many hosts is a campaign.'
+- Pivot to the resolving IPs in passive DNS and check them against the intel watchlists.
+- Look for follow-on connections from the querying host to the resolved IP.
+x_splunk_spl: |-
+  index=dns (query="*.tk" OR query="*.ml" OR query="*.ga" OR query="*.cf" OR query="*.gq")
+  | stats count dc(src) as hosts by query
+  | sort -count
