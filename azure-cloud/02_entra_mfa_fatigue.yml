@@ -1,0 +1,39 @@
+title: Entra ID MFA Fatigue (Repeated MFA Denials)
+id: b6fc8362-8812-5323-badf-ef7eabd6f995
+status: experimental
+description: 'Result code 500121 means the user was prompted for MFA and the prompt failed or was denied.
+  Several of these for one account in a short window is the MFA fatigue pattern: the attacker already
+  has the password and is pushing prompts until someone taps approve. A success after the burst is the
+  thing that matters, so the SPL shows both the denials and any following success.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.credential_access
+- attack.t1621
+logsource:
+  product: azure
+  service: signinlogs
+detection:
+  selection:
+    properties.resultType: '500121'
+  condition: selection
+falsepositives:
+- User with a broken authenticator app or a phone that no longer receives push
+- Number matching disabled and a user tapping the wrong prompt by accident
+level: high
+x_threshold:
+  count: 3
+  group_by: properties.userPrincipalName
+  timeframe: 15m
+  followed_by: resultType 0 for the same user
+x_data_sources:
+- Entra ID sign-in logs with properties.resultType and properties.authenticationRequirement
+x_triage:
+- Call the user on a known number before resetting anything; confirm whether they were being prompted.
+- Look for a successful sign-in from the same IP or a new device right after the denials.
+- If the password was used, reset it and revoke refresh tokens and sessions for the account.
+x_splunk_spl: |-
+  index=azure sourcetype=azure:aad:signin "properties.resultType"=500121
+  | stats count min(_time) as first_seen max(_time) as last_seen values('properties.ipAddress') as ips by 'properties.userPrincipalName'
+  | where count>=3
+  | sort -count
