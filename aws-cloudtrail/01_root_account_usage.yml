@@ -1,0 +1,31 @@
+title: AWS Root Account Used
+id: 4a6ecaa6-305c-559e-99a6-dbe84cee8897
+status: experimental
+description: Any API call made by the account root user. Root should be locked away behind MFA and never
+  used day to day; every use is either a break-glass event or a problem.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.initial_access
+- attack.t1078
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    userIdentity.type: Root
+  condition: selection
+falsepositives:
+- Genuine break-glass use (should be rare, ticketed and followed by key rotation)
+- Billing tasks that still require root (move these to delegated billing)
+level: high
+x_data_sources:
+- CloudTrail management events with userIdentity detail
+x_triage:
+- 'Identify what the session did: read-only console checks are one thing, IAM or billing changes are another.'
+- Confirm with the account owner whether they used root; if not, rotate root credentials and MFA immediately.
+- Check the source IP and user agent against the account owner's normal access.
+x_splunk_spl: |-
+  index=aws sourcetype=aws:cloudtrail "userIdentity.type"=Root
+  | table _time eventName sourceIPAddress userAgent
+  | sort -_time

@@ -1,0 +1,36 @@
+title: CloudTrail Logging Stopped, Deleted or Weakened
+id: b06419b8-e2d7-5659-9f21-2b54c27b20f9
+status: experimental
+description: StopLogging, DeleteTrail, or UpdateTrail (which can narrow what is logged). Attackers blind
+  the recorder before they act; this event should page someone at any hour.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.defense_evasion
+- attack.t1562.008
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventName:
+    - StopLogging
+    - DeleteTrail
+    - UpdateTrail
+    - DeleteFlowLogs
+    - GuardDutyDeleteDetector
+  condition: selection
+falsepositives:
+- Infrastructure-as-code pipelines that legitimately manage trails (pin to known roles and regions)
+- Account decommissioning
+level: critical
+x_data_sources:
+- CloudTrail management events (ironic, but the tampering call itself is logged)
+x_triage:
+- Re-enable logging first, investigate second; every minute blind is a gift to the attacker.
+- Check what the same identity did in the minutes before the tampering call.
+- 'Review other regions: tampering is often tried region by region.'
+x_splunk_spl: |-
+  index=aws sourcetype=aws:cloudtrail (eventName=StopLogging OR eventName=DeleteTrail OR eventName=UpdateTrail)
+  | table _time userIdentity.arn awsRegion eventName sourceIPAddress
+  | sort -_time

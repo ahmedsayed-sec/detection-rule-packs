@@ -1,0 +1,36 @@
+title: Admin-Level IAM Policy Attached to a User or Role
+id: e2e9d033-a839-55a5-87ab-e646b43711bd
+status: experimental
+description: AdministratorAccess attached to a user or role. The standard privilege-escalation and persistence
+  move after initial access. Inline PutUserPolicy/PutRolePolicy documents granting *:* are covered by
+  reviewing those event names in triage.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.persistence
+- attack.t1098
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventName:
+    - AttachUserPolicy
+    - AttachRolePolicy
+    requestParameters|contains: AdministratorAccess
+  condition: selection
+falsepositives:
+- Break-glass admin provisioning (ticketed, temporary, removed after)
+- New account bootstrap by IaC (pin to the pipeline role)
+level: high
+x_data_sources:
+- CloudTrail IAM events with requestParameters captured
+x_triage:
+- Identify who made the change and whether it was them; check their session's source IP.
+- 'Review what the newly privileged identity did next: key creation, role assumption, new resources.'
+- Revert the attachment if not explicitly approved, then hunt for use of the privilege.
+x_splunk_spl: |-
+  index=aws sourcetype=aws:cloudtrail (eventName=AttachUserPolicy OR eventName=AttachRolePolicy OR eventName=PutUserPolicy)
+  | search requestParameters="*AdministratorAccess*"
+  | table _time userIdentity.arn eventName requestParameters.policyArn sourceIPAddress
+  | sort -_time

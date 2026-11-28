@@ -1,0 +1,33 @@
+title: Security Group Rule Opened to 0.0.0.0/0
+id: 3a88d125-cc40-5027-80ca-cf3a369ee3ab
+status: experimental
+description: An inbound security-group rule allowing the whole internet, especially on admin ports (22,
+  3389, database ports). Often convenience during debugging; also the classic exposure an attacker adds
+  for themselves.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.defense_evasion
+- attack.t1562.007
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventName: AuthorizeSecurityGroupIngress
+    requestParameters|contains: 0.0.0.0/0
+  condition: selection
+falsepositives:
+- Deliberate public services on 80/443 (allowlist those exact port+group pairs)
+- Temporary debugging that forgets to revert (the rule exists to catch exactly this)
+level: medium
+x_data_sources:
+- CloudTrail EC2 events with requestParameters
+x_triage:
+- 'Check which ports were opened: 22/3389/1433/3306/27017 to the world is an incident, not a ticket.'
+- Identify the instance behind the security group and check its flow logs for connections since the change.
+- Confirm with the change owner; revert if unapproved and review the identity's other actions.
+x_splunk_spl: |-
+  index=aws sourcetype=aws:cloudtrail eventName=AuthorizeSecurityGroupIngress requestParameters="*0.0.0.0/0*"
+  | table _time userIdentity.arn requestParameters.groupId sourceIPAddress
+  | sort -_time
