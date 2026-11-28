@@ -19,8 +19,10 @@ The coverage view across all packs (including my other rule repos) is in [detect
 | [email-gateway](email-gateway/) | Secure email gateway logs: malicious attachments, BEC reply-to, DMARC fail, URL clicks, campaign bursts | 6 |
 | [vpn-remote-access](vpn-remote-access/) | VPN / remote access: auth bursts, unexpected countries, concurrent sessions, admin logins, MFA fatigue | 6 |
 | [aws-cloudtrail](aws-cloudtrail/) | AWS CloudTrail: root use, log tampering, IAM privilege grants, open security groups, key persistence | 6 |
+| [azure-cloud](azure-cloud/) | Microsoft Azure and Entra ID: sign-in logs, Entra audit logs, Azure Activity log | 8 |
+| [gcp-audit](gcp-audit/) | Google Cloud audit logs: sink tampering, SA keys, IAM owner grants, public buckets, firewall rules | 7 |
 
-Planned: azure + gcp, database (MSSQL, Oracle), sysmon (deep), kubernetes-containers, SAP security logs on SLES.
+Planned: database (MSSQL, Oracle), sysmon (deep), kubernetes-containers, SAP security logs on SLES.
 
 Related repos: [splunk-detection-rules](https://github.com/ahmedsayed-sec/splunk-detection-rules) (Windows-focused SPL), [sigma-rules-windows](https://github.com/ahmedsayed-sec/sigma-rules-windows).
 
