@@ -1,0 +1,44 @@
+title: Successful Sign-in Using Legacy Authentication
+id: 3fe17f8d-b404-5821-9044-3ebead8c900c
+status: experimental
+description: A successful sign-in where the client used a legacy protocol (IMAP, POP3, SMTP AUTH, Exchange
+  ActiveSync, or an unclassified older client). Legacy protocols cannot perform MFA, so any success is
+  a working credential that skipped every conditional access policy requiring MFA. This is the single
+  most reliable Entra ID initial-access signal after a password leak.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.initial_access
+- attack.t1078.004
+logsource:
+  product: azure
+  service: signinlogs
+detection:
+  selection_status:
+    properties.resultType: '0'
+  selection_client:
+    properties.clientAppUsed:
+    - IMAP4
+    - POP3
+    - SMTP
+    - Exchange ActiveSync
+    - Other clients
+  condition: selection_status and selection_client
+falsepositives:
+- Line-of-business application still on basic authentication (block it at the tenant level instead of
+  allowlisting)
+- Scanner or multifunction printer sending mail through SMTP AUTH with a service account
+level: high
+x_data_sources:
+- Entra ID sign-in logs including properties.clientAppUsed
+- Legacy authentication events are only retained if sign-in logs are exported or the tenant is on P1/P2
+x_triage:
+- Identify the account and the source IP; check whether the IP or country is new for that user.
+- Review the mailbox or resource the account reached in the same session, especially mail-forwarding rules.
+- Block legacy authentication tenant-wide with a conditional access policy once the business owner confirms
+  the exception list.
+x_splunk_spl: |-
+  index=azure sourcetype=azure:aad:signin "properties.resultType"=0
+  | search "properties.clientAppUsed" IN (IMAP4, POP3, SMTP, "Exchange ActiveSync", "Other clients")
+  | table _time 'properties.userPrincipalName' 'properties.clientAppUsed' 'properties.ipAddress' 'properties.appDisplayName'
+  | sort -_time

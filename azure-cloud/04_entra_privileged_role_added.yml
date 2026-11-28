@@ -1,0 +1,39 @@
+title: Entra ID Privileged Directory Role Assigned
+id: b78df7f0-e1e0-5db8-bd83-17138bf439c2
+status: experimental
+description: A member added to Global Administrator or Privileged Role Administrator in the Entra audit
+  log. Both roles can grant any other permission in the tenant, so this is the highest-value persistence
+  move available to an attacker who already holds a compromised account with role management rights.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.persistence
+- attack.t1098.003
+logsource:
+  product: azure
+  service: auditlogs
+detection:
+  selection:
+    OperationName: Add member to role
+  selection_role:
+    TargetResources.modifiedProperties.newValue|contains:
+    - Global Administrator
+    - Privileged Role Administrator
+    - Privileged Authentication Administrator
+  condition: selection and selection_role
+falsepositives:
+- Sanctioned break-glass or joiner-mover process (ticketed, and usually from a PIM workflow)
+- Tenant setup by a delegated partner account
+level: high
+x_data_sources:
+- Entra ID audit logs exported to the SIEM
+- OperationName, TargetResources (the modified property holds the role display name), InitiatedBy
+x_triage:
+- Identify who made the assignment and whether it was them; check their sign-in for that session.
+- Look at what the newly privileged account did next, especially app registrations and consent grants.
+- Remove the assignment if unapproved, then check for other persistence the actor planted while privileged.
+x_splunk_spl: |-
+  index=azure sourcetype=azure:aad:audit OperationName="Add member to role"
+  | search TargetResources{}.modifiedProperties{}.newValue="*Global Administrator*" OR TargetResources{}.modifiedProperties{}.newValue="*Privileged Role Administrator*"
+  | table _time OperationName 'InitiatedBy.user.userPrincipalName' 'TargetResources{}.userPrincipalName' ResultReason
+  | sort -_time
