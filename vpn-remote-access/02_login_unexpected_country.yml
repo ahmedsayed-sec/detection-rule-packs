@@ -1,0 +1,35 @@
+title: VPN Login From a Country Outside the Expected Set
+id: b54b6a91-8b77-5627-8c3a-dfc6ee5300ce
+status: experimental
+description: A successful VPN login from a country your users do not normally work from. One of the strongest
+  cheap signals for stolen VPN credentials, especially outside travel periods.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.initial_access
+- attack.t1078
+logsource:
+  category: vpn
+detection:
+  selection:
+    event: auth
+    result: success
+  expected:
+    geo_country|startswith:
+    - Egypt
+  condition: selection and not expected
+falsepositives:
+- Legitimate travel (confirm with the user or their manager before escalating)
+- Consumer ISP exit nodes geolocated to the wrong country
+level: medium
+x_data_sources:
+- VPN logs with GeoIP enrichment on the source IP
+x_triage:
+- 'Check the user: are they travelling? A two-minute call settles most of these.'
+- 'Compare with previous logins: a first-ever country for this user is more suspicious.'
+- 'Look for impossible travel: a login from Cairo and one from abroad within an hour cannot both be the
+  user.'
+x_splunk_spl: |-
+  index=vpn event=auth result=success NOT geo_country="Egypt*"
+  | stats count values(geo_country) as countries by user src_ip
+  | sort -count

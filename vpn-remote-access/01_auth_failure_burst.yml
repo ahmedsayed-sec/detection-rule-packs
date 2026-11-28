@@ -1,0 +1,37 @@
+title: Burst of VPN Authentication Failures From One Source
+id: e9180296-380b-575f-943a-453e5ffd04f6
+status: experimental
+description: Ten or more failed VPN logins from one source IP within five minutes. Password spraying and
+  brute force against VPN gateways is one of the most common initial-access patterns.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.credential_access
+- attack.t1110.001
+logsource:
+  category: vpn
+detection:
+  selection:
+    event: auth
+    result: failure
+  condition: selection
+falsepositives:
+- User with an expired password saved in a client that keeps retrying
+- Scheduled script with a stale service credential
+level: medium
+x_threshold:
+  count: 10
+  window: 5m
+  by: src_ip
+x_data_sources:
+- VPN gateway authentication logs with source IP and result
+x_triage:
+- Check whether the failures use one username (brute force) or many (spraying); spraying is worse.
+- Look for a success from the same source right after the failures; if found, treat as compromised.
+- Block the source at the edge and check whether it is a known VPN/Tor exit.
+x_splunk_spl: |-
+  index=vpn event=auth result=failure
+  | bin _time span=5m
+  | stats count dc(user) as users by _time src_ip
+  | where count>=10
+  | sort -count

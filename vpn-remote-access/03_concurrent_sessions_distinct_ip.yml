@@ -1,0 +1,37 @@
+title: Same VPN User Connected From Two IPs at Once
+id: f73bf5ac-3230-5d51-a517-10fa65fe268b
+status: experimental
+description: Successful logins for one user from two or more distinct source IPs inside ten minutes. Credentials
+  in use from two places at once means one of them is not the user (or both sessions are tunneled).
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.initial_access
+- attack.t1078
+logsource:
+  category: vpn
+detection:
+  selection:
+    event: auth
+    result: success
+  condition: selection
+falsepositives:
+- User switching between office network and mobile data
+- VPN client reconnecting and keeping the old session briefly
+level: medium
+x_threshold:
+  count: 2
+  window: 10m
+  by: user
+x_data_sources:
+- VPN authentication and session logs with user and source IP
+x_triage:
+- 'Compare the two sources: one familiar and one brand new points at the new one.'
+- Check session overlap, not just login order; sequential logins can be roaming, overlapping ones cannot.
+- If one source is a datacenter or hosting range, treat as compromised and force re-auth.
+x_splunk_spl: |-
+  index=vpn event=auth result=success
+  | bin _time span=10m
+  | stats dc(src_ip) as ips values(src_ip) as sources values(geo_country) as countries by _time user
+  | where ips>=2
+  | sort -ips

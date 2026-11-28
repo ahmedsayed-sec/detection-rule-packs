@@ -1,0 +1,37 @@
+title: VPN Appliance Admin Login From an External IP
+id: 994c3d22-64bd-5d54-9e92-39d37ba8ad3b
+status: experimental
+description: A login to the VPN gateway's own management interface from a non-internal IP. Admin interfaces
+  should never face the internet; a successful external admin login is close to game over for the perimeter.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.initial_access
+- attack.t1078
+logsource:
+  category: vpn
+detection:
+  selection:
+    event: admin_login
+    result: success
+  internal:
+    src_ip|startswith:
+    - '10.'
+    - 192.168.
+  condition: selection and not internal
+falsepositives:
+- Jump-host or bastion access that egresses via a public IP (allowlist the egress IP)
+- Vendor support access that should be going through the jump host
+level: high
+x_data_sources:
+- VPN appliance management-plane logs (admin UI / SSH to the appliance itself)
+x_triage:
+- Verify the source IP against approved admin egress addresses; anything else is an incident.
+- Reset the admin credentials and review the appliance's config changes and created accounts.
+- Check for known vulnerabilities on the appliance version; external admin logins often follow exploit
+  scanning.
+x_splunk_spl: |-
+  index=vpn event=admin_login result=success
+  | where NOT cidrmatch("10.0.0.0/8", src_ip) AND NOT cidrmatch("192.168.0.0/16", src_ip)
+  | table _time user src_ip
+  | sort -_time
