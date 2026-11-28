@@ -1,0 +1,32 @@
+title: DNS Query With Many Subdomain Labels (Possible Tunneling)
+id: 13a0db48-3eae-5bab-bafa-e733688e6d30
+status: experimental
+description: A query name with five or more labels. Chunked tunneling payloads split data across many
+  subdomain levels.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.command_and_control
+- attack.t1071.004
+logsource:
+  category: dns
+detection:
+  selection:
+    query|re: ^([^.]+\.){5,}
+  condition: selection
+falsepositives:
+- Deep cloud/CDN naming (e.g. *.blob.core.windows.net style hierarchies)
+- Internal zones with deep delegation
+level: low
+x_data_sources:
+- DNS query logs with the full qname
+x_triage:
+- 'Pair with long_query_name and TXT volume: one alone is weak, all three together is a tunnel.'
+- Identify the parent domain and check registration age.
+- Baseline per-host label depth; alert on outliers, not the raw count.
+x_splunk_spl: |-
+  index=dns
+  | eval labels=mvcount(split(query,"."))
+  | where labels>=5
+  | stats count by src query
+  | sort -count

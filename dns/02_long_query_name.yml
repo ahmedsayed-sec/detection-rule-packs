@@ -1,0 +1,33 @@
+title: Unusually Long DNS Query Name (Possible Tunneling)
+id: d51c0c43-40bd-5807-9172-93285920492c
+status: experimental
+description: A query name of 120 characters or more. Legitimate names are rarely that long; encoded payloads
+  in tunneling tools push names to the 253-byte limit.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.command_and_control
+- attack.t1071.004
+logsource:
+  category: dns
+detection:
+  selection:
+    query|re: ^.{120,}$
+  condition: selection
+falsepositives:
+- Some CDNs and mail-validation (long DKIM/SPF) names can approach the limit
+- K8s/service-mesh generated names
+level: medium
+x_data_sources:
+- DNS query logs with the full qname (any source)
+x_triage:
+- 'Decode the leftmost labels: base32/base64-looking payloads confirm tunneling; readable text suggests
+  a legit service.'
+- Count queries per minute from the same source to the same parent domain - tunneling is high-volume.
+- Check the parent domain's age and reputation; newly registered + long labels is a strong pair.
+x_splunk_spl: |-
+  index=dns
+  | eval qlen=len(query)
+  | where qlen>=120
+  | stats count values(query) as samples by src query
+  | sort -count
