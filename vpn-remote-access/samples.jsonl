@@ -1,0 +1,12 @@
+{"rule": "01_auth_failure_burst.yml", "expect": true, "event": {"event": "auth", "result": "failure", "user": "ahmed", "src_ip": "203.0.113.9"}}
+{"rule": "01_auth_failure_burst.yml", "expect": false, "event": {"event": "auth", "result": "success", "user": "ahmed", "src_ip": "10.0.0.44"}}
+{"rule": "02_login_unexpected_country.yml", "expect": true, "event": {"event": "auth", "result": "success", "user": "ahmed", "src_ip": "185.220.101.4", "geo_country": "Germany"}}
+{"rule": "02_login_unexpected_country.yml", "expect": false, "event": {"event": "auth", "result": "success", "user": "ahmed", "src_ip": "156.208.10.5", "geo_country": "Egypt"}}
+{"rule": "03_concurrent_sessions_distinct_ip.yml", "expect": true, "event": {"event": "auth", "result": "success", "user": "ahmed", "src_ip": "156.208.10.5"}}
+{"rule": "03_concurrent_sessions_distinct_ip.yml", "expect": false, "event": {"event": "auth", "result": "failure", "user": "ahmed", "src_ip": "156.208.10.5"}}
+{"rule": "04_admin_console_external.yml", "expect": true, "event": {"event": "admin_login", "result": "success", "user": "admin", "src_ip": "203.0.113.9"}}
+{"rule": "04_admin_console_external.yml", "expect": false, "event": {"event": "admin_login", "result": "success", "user": "admin", "src_ip": "10.0.0.5"}}
+{"rule": "05_session_download_volume.yml", "expect": true, "event": {"event": "session_end", "user": "ahmed", "src_ip": "156.208.10.5", "bytes_in": "650000000"}}
+{"rule": "05_session_download_volume.yml", "expect": false, "event": {"event": "auth", "result": "success", "user": "ahmed", "src_ip": "156.208.10.5"}}
+{"rule": "06_mfa_push_burst.yml", "expect": true, "event": {"event": "mfa_challenge", "user": "ahmed", "result": "sent"}}
+{"rule": "06_mfa_push_burst.yml", "expect": false, "event": {"event": "auth", "result": "success", "user": "ahmed"}}

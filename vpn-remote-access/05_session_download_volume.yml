@@ -1,0 +1,36 @@
+title: Unusually Large Download Over a VPN Session
+id: d72f7060-6311-5707-a992-41b0ef9ed448
+status: experimental
+description: More than 500 MB downloaded by one VPN user within an hour (measured at session end). Remote
+  work rarely moves that much data through the tunnel; large pulls can be staging for theft.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.exfiltration
+- attack.t1048
+logsource:
+  category: vpn
+detection:
+  selection:
+    event: session_end
+  condition: selection
+falsepositives:
+- Engineers pulling VM images, backups or large repos (baseline these)
+- Video-heavy work over full-tunnel VPN
+level: low
+x_threshold:
+  count: 1
+  window: 1h
+  by: user
+x_data_sources:
+- VPN session logs with byte counters (bytes_in / bytes_out)
+x_triage:
+- Look at what internal resources the session touched in the same window (DNS, internal proxy, file servers).
+- Compare against the user's normal daily volume; an outlier matters more than the absolute number.
+- Check whether the session came from an unexpected country at the same time (stacks with login_unexpected_country).
+x_splunk_spl: |-
+  index=vpn event=session_end
+  | bin _time span=1h
+  | stats sum(bytes_in) as downloaded by _time user
+  | where downloaded>524288000
+  | sort -downloaded
