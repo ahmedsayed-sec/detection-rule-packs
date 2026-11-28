@@ -1,45 +1,51 @@
-technique,name,tactic,active-directory,dns,fortinet-network,linux-auth-syslog,nginx-web,splunk-detection-rules,sigma-rules-windows
-T1003.001,LSASS Memory,Credential Access,0,0,0,0,0,1,1
-T1003.006,DCSync,Credential Access,1,0,0,0,0,0,0
-T1021,Remote Services,Lateral Movement,0,0,1,0,0,0,0
-T1021.002,SMB/Windows Admin Shares,Lateral Movement,0,0,0,0,0,1,0
-T1021.006,Windows Remote Management,Lateral Movement,0,0,0,0,0,1,0
-T1027,Obfuscated Files or Information,Defense Evasion,0,0,0,0,0,1,1
-T1041,Exfiltration Over C2 Channel,Exfiltration,0,1,1,0,0,0,0
-T1046,Network Service Discovery,Discovery,0,0,1,0,0,0,0
-T1048,Exfiltration Over Alternative Protocol,Exfiltration,0,0,1,0,0,0,0
-T1053.003,Cron,Persistence,0,0,0,1,0,0,0
-T1053.005,Scheduled Task,Persistence,0,0,0,0,0,1,0
-T1059.001,PowerShell,Execution,0,0,0,0,0,1,1
-T1059.004,Unix Shell,Execution,0,0,0,0,1,0,0
-T1070.001,Clear Windows Event Logs,Defense Evasion,0,0,0,0,0,1,1
-T1070.002,Clear Linux or Mac System Logs,Defense Evasion,0,0,0,1,0,0,0
-T1070.003,Clear Command History,Defense Evasion,0,0,0,1,0,0,0
-T1071,Application Layer Protocol,Command and Control,0,0,1,0,0,0,0
-T1071.004,DNS,Command and Control,0,4,0,0,0,0,0
-T1078,Valid Accounts,Initial Access,1,0,0,1,0,1,0
-T1078.003,Local Accounts,Initial Access,0,0,0,1,0,0,0
-T1083,File and Directory Discovery,Discovery,0,0,0,0,1,0,0
-T1098,Account Manipulation,Persistence,1,0,1,0,0,1,1
-T1098.004,SSH Authorized Keys,Persistence,0,0,0,1,0,0,0
-T1105,Ingress Tool Transfer,Command and Control,0,0,0,0,0,1,0
-T1110,Brute Force,Credential Access,1,0,1,1,0,0,0
-T1110.001,Password Guessing,Credential Access,1,0,0,1,0,1,0
-T1110.003,Password Spraying,Credential Access,0,0,0,0,1,1,0
-T1110.004,Credential Stuffing,Credential Access,0,0,0,0,1,0,0
-T1136,Create Account,Persistence,0,0,1,0,0,0,0
-T1136.001,Local Account,Persistence,0,0,0,1,0,0,0
-T1136.002,Domain Account,Persistence,1,0,0,0,0,0,0
-T1190,Exploit Public-Facing Application,Initial Access,0,0,1,0,5,1,0
-T1490,Inhibit System Recovery,Impact,0,0,0,0,0,0,1
-T1505.003,Web Shell,Persistence,0,0,0,0,1,1,0
-T1543.003,Windows Service,Persistence,0,0,0,0,0,1,0
-T1548.003,Sudo and Sudo Caching,Privilege Escalation,0,0,0,1,0,0,0
-T1558.003,Kerberoasting,Credential Access,1,0,0,0,0,0,0
-T1562.002,Disable Windows Event Logging,Defense Evasion,0,0,0,0,0,1,0
-T1566.002,Spearphishing Link,Initial Access,0,0,1,0,0,0,0
-T1568.002,Domain Generation Algorithms,Command and Control,0,1,0,0,0,0,0
-T1569.002,Service Execution,Execution,0,0,0,0,0,1,1
-T1590.002,DNS,Reconnaissance,0,1,0,0,0,0,0
-T1595.002,Vulnerability Scanning,Reconnaissance,0,0,0,0,1,0,0
-T1595.003,Wordlist Scanning,Reconnaissance,0,0,0,0,2,0,0
+technique,name,tactic,active-directory,dns,email-gateway,fortinet-network,linux-auth-syslog,nginx-web,proxy,splunk-detection-rules,sigma-rules-windows
+T1003.001,LSASS Memory,Credential Access,0,0,0,0,0,0,0,1,1
+T1003.006,DCSync,Credential Access,1,0,0,0,0,0,0,0,0
+T1021,Remote Services,Lateral Movement,0,0,0,1,0,0,0,0,0
+T1021.002,SMB/Windows Admin Shares,Lateral Movement,0,0,0,0,0,0,0,1,0
+T1021.006,Windows Remote Management,Lateral Movement,0,0,0,0,0,0,0,1,0
+T1027,Obfuscated Files or Information,Defense Evasion,0,0,1,0,0,0,0,1,1
+T1041,Exfiltration Over C2 Channel,Exfiltration,0,1,0,1,0,0,0,0,0
+T1046,Network Service Discovery,Discovery,0,0,0,1,0,0,0,0,0
+T1048,Exfiltration Over Alternative Protocol,Exfiltration,0,0,0,1,0,0,0,0,0
+T1053.003,Cron,Persistence,0,0,0,0,1,0,0,0,0
+T1053.005,Scheduled Task,Persistence,0,0,0,0,0,0,0,1,0
+T1059.001,PowerShell,Execution,0,0,0,0,0,0,0,1,1
+T1059.004,Unix Shell,Execution,0,0,0,0,0,1,0,0,0
+T1070.001,Clear Windows Event Logs,Defense Evasion,0,0,0,0,0,0,0,1,1
+T1070.002,Clear Linux or Mac System Logs,Defense Evasion,0,0,0,0,1,0,0,0,0
+T1070.003,Clear Command History,Defense Evasion,0,0,0,0,1,0,0,0,0
+T1071,Application Layer Protocol,Command and Control,0,0,0,1,0,0,0,0,0
+T1071.001,Web Protocols,Command and Control,0,0,0,0,0,0,2,0,0
+T1071.004,DNS,Command and Control,0,4,0,0,0,0,0,0,0
+T1078,Valid Accounts,Initial Access,1,0,0,0,1,0,0,1,0
+T1078.003,Local Accounts,Initial Access,0,0,0,0,1,0,0,0,0
+T1083,File and Directory Discovery,Discovery,0,0,0,0,0,1,0,0,0
+T1098,Account Manipulation,Persistence,1,0,0,1,0,0,0,1,1
+T1098.004,SSH Authorized Keys,Persistence,0,0,0,0,1,0,0,0,0
+T1105,Ingress Tool Transfer,Command and Control,0,0,0,0,0,0,2,1,0
+T1110,Brute Force,Credential Access,1,0,0,1,1,0,0,0,0
+T1110.001,Password Guessing,Credential Access,1,0,0,0,1,0,0,1,0
+T1110.003,Password Spraying,Credential Access,0,0,0,0,0,1,0,1,0
+T1110.004,Credential Stuffing,Credential Access,0,0,0,0,0,1,0,0,0
+T1136,Create Account,Persistence,0,0,0,1,0,0,0,0,0
+T1136.001,Local Account,Persistence,0,0,0,0,1,0,0,0,0
+T1136.002,Domain Account,Persistence,1,0,0,0,0,0,0,0,0
+T1190,Exploit Public-Facing Application,Initial Access,0,0,0,1,0,5,0,1,0
+T1204.001,Malicious Link,Execution,0,0,1,0,0,0,0,0,0
+T1490,Inhibit System Recovery,Impact,0,0,0,0,0,0,0,0,1
+T1505.003,Web Shell,Persistence,0,0,0,0,0,1,0,1,0
+T1543.003,Windows Service,Persistence,0,0,0,0,0,0,0,1,0
+T1548.003,Sudo and Sudo Caching,Privilege Escalation,0,0,0,0,1,0,0,0,0
+T1558.003,Kerberoasting,Credential Access,1,0,0,0,0,0,0,0,0
+T1562.002,Disable Windows Event Logging,Defense Evasion,0,0,0,0,0,0,0,1,0
+T1566,Phishing,Initial Access,0,0,1,0,0,0,0,0,0
+T1566.001,Spearphishing Attachment,Initial Access,0,0,1,0,0,0,0,0,0
+T1566.002,Spearphishing Link,Initial Access,0,0,2,1,0,0,0,0,0
+T1567.002,Exfiltration to Cloud Storage,Exfiltration,0,0,0,0,0,0,1,0,0
+T1568.002,Domain Generation Algorithms,Command and Control,0,1,0,0,0,0,0,0,0
+T1569.002,Service Execution,Execution,0,0,0,0,0,0,0,1,1
+T1572,Protocol Tunneling,Command and Control,0,0,0,0,0,0,1,0,0
+T1590.002,DNS,Reconnaissance,0,1,0,0,0,0,0,0,0
+T1595.002,Vulnerability Scanning,Reconnaissance,0,0,0,0,0,1,0,0,0
+T1595.003,Wordlist Scanning,Reconnaissance,0,0,0,0,0,2,0,0,0
