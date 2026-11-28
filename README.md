@@ -15,8 +15,10 @@ The coverage view across all packs (including my other rule repos) is in [detect
 | [nginx-web](nginx-web/) | nginx and Apache access logs | 10 |
 | [active-directory](active-directory/) | AD Security event log: logons (4624/4625), account and group changes (4720/4728), Kerberos (4769), replication (4662) | 6 |
 | [dns](dns/) | DNS query logs: NXDOMAIN bursts, tunnelling patterns, zone transfer, high-risk TLDs | 6 |
+| [proxy](proxy/) | Web proxy / SWG logs: tool downloads, direct-to-IP, CONNECT tunnels, POST exfil, user agents | 6 |
+| [email-gateway](email-gateway/) | Secure email gateway logs: malicious attachments, BEC reply-to, DMARC fail, URL clicks, campaign bursts | 6 |
 
-Planned: proxy, email-gateway, cloud (CloudTrail, Azure, GCP), database (MSSQL, Oracle), vpn-remote-access, sysmon (deep), kubernetes-containers, SAP security logs on SLES.
+Planned: cloud (CloudTrail, Azure, GCP), database (MSSQL, Oracle), vpn-remote-access, sysmon (deep), kubernetes-containers, SAP security logs on SLES.
 
 Related repos: [splunk-detection-rules](https://github.com/ahmedsayed-sec/splunk-detection-rules) (Windows-focused SPL), [sigma-rules-windows](https://github.com/ahmedsayed-sec/sigma-rules-windows).
 
