@@ -1,0 +1,42 @@
+title: Cloud Logging Sink Deleted or Weakened
+id: 694b15ba-8737-5892-a086-4f1249b61cd9
+status: experimental
+description: 'A log sink, bucket, exclusion or settings change that stops audit logs from reaching their
+  destination. Deleting the sink that exports logs to the SIEM is how an attacker in a GCP project buys
+  silence. Exclusions and updates matter as much as deletes: an exclusion filter that drops all admin
+  activity achieves the same thing without deleting anything.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.defense_evasion
+- attack.t1562.008
+logsource:
+  product: gcp
+  service: audit
+detection:
+  selection:
+    protoPayload.methodName:
+    - google.logging.v2.ConfigServiceV2.DeleteSink
+    - google.logging.v2.ConfigServiceV2.UpdateSink
+    - google.logging.v2.ConfigServiceV2.CreateExclusion
+    - google.logging.v2.ConfigServiceV2.UpdateExclusion
+    - google.logging.v2.ConfigServiceV2.DeleteExclusion
+    - google.logging.v2.ConfigServiceV2.DeleteBucket
+  condition: selection
+falsepositives:
+- Deliberate logging re-architecture or cost reduction (change-ticketed, and should be followed by a create)
+- Terraform apply that replaces a sink (delete followed by create in the same minute)
+level: critical
+x_data_sources:
+- Cloud Audit Logs, Admin Activity for logging.googleapis.com (on by default)
+- protoPayload.methodName, protoPayload.authenticationInfo.principalEmail, protoPayload.request
+x_triage:
+- 'Recreate the sink first, then investigate: a project with no export is a project with no history.'
+- Check what the caller did before and after, especially IAM changes and key creation.
+- 'Read the exclusion filter in protoPayload.request: one that drops admin activity or all services is
+  deliberate blinding.'
+x_splunk_spl: |-
+  index=gcp sourcetype=gcp:pubsub:message
+  | search "protoPayload.methodName"="google.logging.v2.ConfigServiceV2.DeleteSink" OR "protoPayload.methodName"="google.logging.v2.ConfigServiceV2.UpdateSink" OR "protoPayload.methodName"="google.logging.v2.ConfigServiceV2.DeleteBucket" OR "protoPayload.methodName"="google.logging.v2.ConfigServiceV2.UpdateExclusion"
+  | table _time "protoPayload.authenticationInfo.principalEmail" "protoPayload.methodName" "protoPayload.requestMetadata.callerIp" resource.labels.project_id
+  | sort -_time

@@ -1,0 +1,39 @@
+title: Service Account Key Created
+id: 083fa5f4-9ef3-5261-b924-9ac3b1651b58
+status: experimental
+description: A new JSON key for a service account. Keys do not expire, are not tied to a person, and keep
+  working after the creating account is disabled, which makes this the standard persistence step in GCP.
+  Modern practice is Workload Identity Federation instead of keys, so a key creation in a mature project
+  is worth a question even before it is suspicious.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.persistence
+- attack.t1098.001
+logsource:
+  product: gcp
+  service: audit
+detection:
+  selection:
+    protoPayload.methodName:
+    - google.iam.admin.v1.CreateServiceAccountKey
+    - google.iam.admin.v1.CreateServiceAccountKeyVersion
+  condition: selection
+falsepositives:
+- Migration of a legacy workload that cannot use Workload Identity yet (should be a planned, documented
+  exception)
+- Backup tooling that creates keys on a schedule (find it and replace it)
+level: high
+x_data_sources:
+- Cloud Audit Logs, Admin Activity for iam.googleapis.com
+- protoPayload.request.name (the service account), protoPayload.authenticationInfo.principalEmail
+x_triage:
+- Identify the service account and the caller; a key created for a highly privileged service account is
+  the priority.
+- 'Check whether the new key has been used: look for that key name in protoPayload.authenticationInfo.serviceAccountKeyName.'
+- Delete the key if unapproved and review what the account did with it; keys cannot be traced after deletion,
+  so capture the evidence first.
+x_splunk_spl: |-
+  index=gcp sourcetype=gcp:pubsub:message "protoPayload.methodName"="google.iam.admin.v1.CreateServiceAccountKey"
+  | table _time "protoPayload.authenticationInfo.principalEmail" "protoPayload.request.name" "protoPayload.requestMetadata.callerIp"
+  | sort -_time
