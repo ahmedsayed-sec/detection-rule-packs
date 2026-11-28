@@ -1,0 +1,43 @@
+title: Network Security Group Rule Opened to the Internet
+id: 3537e556-0cde-5947-9dd8-d1f776f71b37
+status: experimental
+description: 'A network security group rule written with an any or 0.0.0.0/0 source. It is the Azure version
+  of punching a hole in the firewall: convenient during troubleshooting, and the usual way an attacker
+  keeps access to a host they have compromised. Admin and database ports are the ones that turn this into
+  an incident.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.defense_evasion
+- attack.t1562.007
+logsource:
+  product: azure
+  service: activity
+detection:
+  selection:
+    operationName.value:
+    - Microsoft.Network/networkSecurityGroups/securityRules/write
+    - MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/SECURITYRULES/WRITE
+  selection_cidr:
+    properties|contains:
+    - 0.0.0.0/0
+    - Internet
+  condition: selection and selection_cidr
+falsepositives:
+- Public-facing web tier on 443 where the rule is intentional (allowlist the exact group and port)
+- Temporary debugging access that nobody removed (the rule exists to catch exactly this)
+level: medium
+x_data_sources:
+- Azure Activity log, Administrative category, with the request body in properties
+- operationName.value, properties, caller, resourceId
+x_triage:
+- 'Read the port: 22, 3389, 1433, 1521, 3306 and 5438 to the internet is an exposure, not a ticket.'
+- Identify the hosts behind the group and check their traffic and sign-in logs for connections since the
+  change.
+- Confirm with the change owner and revert if unapproved; a rule added right after a suspicious sign-in
+  is escalation.
+x_splunk_spl: |-
+  index=azure sourcetype=azure:activity operationName.value="Microsoft.Network/networkSecurityGroups/securityRules/write"
+  | search properties="*0.0.0.0/0*" OR properties="*Internet*"
+  | table _time caller callerIpAddress resourceId properties
+  | sort -_time

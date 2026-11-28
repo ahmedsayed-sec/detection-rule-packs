@@ -1,0 +1,36 @@
+title: Azure Diagnostic Settings Deleted
+id: 83d51c66-6226-5506-849d-877dbe8f74b9
+status: experimental
+description: A diagnostic setting was deleted, which stops the flow of resource logs and activity data
+  to the SIEM, storage account or event hub. Attackers remove diagnostics before acting so the evidence
+  never lands. One deletion can be a cleanup; several in a row across resources is preparation for something.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.defense_evasion
+- attack.t1562.008
+logsource:
+  product: azure
+  service: activity
+detection:
+  selection:
+    operationName.value:
+    - Microsoft.Insights/diagnosticSettings/delete
+    - MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE
+  condition: selection
+falsepositives:
+- Deliberate cost cleanup on a decommissioned resource (should still be ticketed)
+- Terraform or Bicep apply that replaces a setting, which shows a delete followed immediately by a write
+level: high
+x_data_sources:
+- Azure Activity log, Administrative category
+- operationName.value, caller, resourceId, status.value
+x_triage:
+- Re-create the diagnostic setting first, then investigate; each minute without it is a blind spot.
+- Check what the same caller did in the 30 minutes before and after, especially on other resources.
+- 'Compare against the change record: a delete with no matching create minutes later is the suspicious
+  shape.'
+x_splunk_spl: |-
+  index=azure sourcetype=azure:activity operationName.value="Microsoft.Insights/diagnosticSettings/delete"
+  | table _time caller callerIpAddress resourceId status.value
+  | sort -_time
