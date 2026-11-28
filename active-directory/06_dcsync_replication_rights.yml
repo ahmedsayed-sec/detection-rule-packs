@@ -1,0 +1,41 @@
+title: Directory Replication Rights Used by a Non-DC Account (Possible DCSync)
+id: 4b6f63a3-5c4f-5ebd-a22b-e5977ce6dba3
+status: experimental
+description: 'An account that is not a domain controller computer account used replication rights (event
+  4662 with the Get-Changes GUIDs) on the domain object. This is the DCSync pattern: dumping password
+  hashes over the replication protocol.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.credential_access
+- attack.t1003.006
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: '4662'
+    Properties|contains:
+    - 1131f6aa-9c07-11d1-f79f-00c04fc2dcd2
+    - 1131f6ad-9c07-11d1-f79f-00c04fc2dcd2
+    - 89e95b76-444d-4c62-991a-0facbeda640c
+  filter:
+    SubjectUserName|endswith: $
+  condition: selection and not filter
+falsepositives:
+- Azure AD Connect sync account (legitimately holds replication rights - allowlist it)
+- DC promotion/demotion and authorised replication monitoring tools
+level: critical
+x_data_sources:
+- DC Security log, Audit Directory Service Access subcategory
+- SACL on the domain root object auditing the replication extended rights
+x_triage:
+- 'Treat as critical until explained: check the SubjectUserName against an allowlist of expected replication
+  accounts (AAD Connect, DCs, monitoring).'
+- Confirm the source host is not a DC. A workstation or member server replicating is almost never legitimate.
+- 'If confirmed DCSync: assume all domain credentials compromised, start the forest recovery playbook,
+  and krbtgt gets reset twice.'
+x_splunk_spl: |-
+  index=windows EventCode=4662 ("1131f6aa-9c07-11d1-f79f-00c04fc2dcd2" OR "1131f6ad-9c07-11d1-f79f-00c04fc2dcd2" OR "89e95b76-444d-4c62-991a-0facbeda640c") NOT Subject_User_Name="*$"
+  | table _time host Subject_User_Name Subject_Domain_Name Object_Name Properties
+  | sort -_time

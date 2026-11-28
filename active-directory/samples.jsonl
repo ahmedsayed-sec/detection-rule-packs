@@ -1,0 +1,12 @@
+{"rule": "01_logon_bruteforce.yml", "expect": true, "event": {"EventID": "4625", "TargetUserName": "jdoe", "SubStatus": "0xC000006A", "IpAddress": "10.0.0.55", "LogonType": "3", "WorkstationName": "WKST-114"}}
+{"rule": "01_logon_bruteforce.yml", "expect": false, "event": {"EventID": "4624", "TargetUserName": "jdoe", "LogonType": "3", "IpAddress": "10.0.0.55"}}
+{"rule": "02_logon_success_after_failures.yml", "expect": true, "event": {"EventID": "4624", "TargetUserName": "jdoe", "LogonType": "3", "IpAddress": "10.0.0.55", "WorkstationName": "WKST-114"}}
+{"rule": "02_logon_success_after_failures.yml", "expect": false, "event": {"EventID": "4624", "TargetUserName": "svc-backup", "LogonType": "5", "IpAddress": "10.0.0.8"}}
+{"rule": "03_domain_user_created.yml", "expect": true, "event": {"EventID": "4720", "SubjectUserName": "admin.jane", "TargetUserName": "temp.contractor", "TargetDomain": "LAB"}}
+{"rule": "03_domain_user_created.yml", "expect": false, "event": {"EventID": "4725", "SubjectUserName": "admin.jane", "TargetUserName": "old.account"}}
+{"rule": "04_privileged_group_member_added.yml", "expect": true, "event": {"EventID": "4728", "SubjectUserName": "admin.jane", "MemberName": "CN=temp.contractor,OU=Users,DC=lab,DC=local", "TargetUserName": "Domain Admins"}}
+{"rule": "04_privileged_group_member_added.yml", "expect": false, "event": {"EventID": "4728", "SubjectUserName": "admin.jane", "MemberName": "CN=new.hire,OU=Users,DC=lab,DC=local", "TargetUserName": "Marketing"}}
+{"rule": "05_kerberos_rc4_ticket.yml", "expect": true, "event": {"EventID": "4769", "AccountName": "attacker@LAB.LOCAL", "ServiceName": "svc-backup", "TicketEncryptionType": "0x17", "ClientAddress": "10.0.0.99"}}
+{"rule": "05_kerberos_rc4_ticket.yml", "expect": false, "event": {"EventID": "4769", "AccountName": "jdoe@LAB.LOCAL", "ServiceName": "MSSQLSvc/db01.lab.local", "TicketEncryptionType": "0x12"}}
+{"rule": "06_dcsync_replication_rights.yml", "expect": true, "event": {"EventID": "4662", "SubjectUserName": "attacker", "SubjectDomainName": "LAB", "ObjectName": "DC=lab,DC=local", "Properties": "Replicating Directory Changes All (1131f6ad-9c07-11d1-f79f-00c04fc2dcd2)"}}
+{"rule": "06_dcsync_replication_rights.yml", "expect": false, "event": {"EventID": "4662", "SubjectUserName": "DC01$", "SubjectDomainName": "LAB", "ObjectName": "DC=lab,DC=local", "Properties": "Replicating Directory Changes (1131f6aa-9c07-11d1-f79f-00c04fc2dcd2)"}}
