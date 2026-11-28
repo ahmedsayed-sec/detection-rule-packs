@@ -1,0 +1,39 @@
+title: High Volume of TXT Queries From One Host (Possible Exfiltration)
+id: 636cb2c3-aac0-56b2-9823-7a50d14bc7c8
+status: experimental
+description: Fifteen or more TXT record queries from one host in five minutes. TXT records carry arbitrary
+  data both ways and are a tunneling staple.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.command_and_control
+- attack.t1071.004
+- attack.exfiltration
+- attack.t1041
+logsource:
+  category: dns
+detection:
+  selection:
+    record_type: TXT
+  condition: selection
+falsepositives:
+- Email-heavy hosts doing SPF/DKIM/DMARC lookups
+- ACME/Let's Encrypt dns-01 challenges
+level: medium
+x_threshold:
+  count: 15
+  window: 5m
+  by: src_ip
+x_data_sources:
+- DNS query logs with record type
+x_triage:
+- 'Look at the queried names: TXT to an unfamiliar parent domain is the signal, TXT to your own mail domains
+  is normal.'
+- Check response sizes if available - tunneling responses are large.
+- Confirm whether the host runs mail or ACME tooling before treating as malicious.
+x_splunk_spl: |-
+  index=dns record_type=TXT
+  | bin _time span=5m
+  | stats count dc(query) as names by _time src
+  | where count>=15
+  | sort -count

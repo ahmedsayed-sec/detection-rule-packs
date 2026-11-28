@@ -1,0 +1,30 @@
+title: DNS Zone Transfer (AXFR) Attempt
+id: fc9d8431-47c1-538d-a677-81f5e78d4ca9
+status: experimental
+description: An AXFR query asks a server to transfer the whole zone. Almost never legitimate from a non-secondary
+  server; it hands an attacker your full internal naming map.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.reconnaissance
+- attack.t1590.002
+logsource:
+  category: dns
+detection:
+  selection:
+    record_type: AXFR
+  condition: selection
+falsepositives:
+- A newly deployed secondary DNS server syncing (allowlist secondaries)
+- Vulnerability scanners testing DNS config
+level: high
+x_data_sources:
+- DNS server query logs with record type (Windows DNS, BIND, Infoblox); Zeek logs AXFR as qtype 252
+x_triage:
+- Check the source against the list of authorised secondary servers.
+- Confirm whether the transfer was refused or answered; an answered AXFR to a stranger is a data exposure.
+- If refused and external, expect follow-on reconnaissance from the same source.
+x_splunk_spl: |-
+  index=dns (record_type=AXFR OR qtype=252)
+  | table _time src query answer
+  | sort -_time
