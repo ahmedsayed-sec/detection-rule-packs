@@ -1,0 +1,35 @@
+title: Access Key Created for a Different IAM User
+id: de488d80-39dd-5083-8b48-1d21366dfa03
+status: experimental
+description: CreateAccessKey where the caller and the target user differ. Giving yourself a key on someone
+  else's account is the standard credential-persistence move after compromising any identity that can
+  do it.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.persistence
+- attack.t1098.001
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventName: CreateAccessKey
+    requestParameters|contains: userName
+  condition: selection
+falsepositives:
+- Admin tooling provisioning keys for service users (should be rare; prefer roles)
+- Helpdesk resetting a locked-out user's key (ticketed)
+level: high
+x_data_sources:
+- CloudTrail IAM events with both caller identity and requestParameters.userName
+x_triage:
+- 'Compare caller and target: a caller creating a key for a more privileged user is the attack pattern.'
+- Check whether the new key has been used (CloudTrail events with that access key ID).
+- Delete the key if unapproved and review the caller identity for compromise.
+x_splunk_spl: |-
+  index=aws sourcetype=aws:cloudtrail eventName=CreateAccessKey
+  | eval caller=mvindex(split('userIdentity.arn',"/"),-1)
+  | where caller!='requestParameters.userName'
+  | table _time 'userIdentity.arn' 'requestParameters.userName' sourceIPAddress
+  | sort -_time

@@ -1,0 +1,32 @@
+title: AWS Console Login Without MFA
+id: db113ca2-6c2e-51d9-bd14-149efe993bfc
+status: experimental
+description: A successful ConsoleLogin where MFA was not used. Stolen long-term credentials work exactly
+  like this; every IAM user should be behind MFA so this list should be empty.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.initial_access
+- attack.t1078
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventName: ConsoleLogin
+    additionalEventData.MFAUsed: 'No'
+  condition: selection
+falsepositives:
+- Service accounts misconfigured for console use (convert them to roles)
+- Newly created users before MFA enrolment (enforce at creation instead)
+level: medium
+x_data_sources:
+- CloudTrail sign-in events with additionalEventData.MFAUsed
+x_triage:
+- Identify the user and confirm the login was them; check source IP against their normal access.
+- 'If unexpected: disable the credentials, rotate access keys and review CloudTrail for that session.'
+- Enforce MFA with an SCP or identity-policy so this cannot recur.
+x_splunk_spl: |-
+  index=aws sourcetype=aws:cloudtrail eventName=ConsoleLogin "additionalEventData.MFAUsed"=No responseElements.ConsoleLogin=Success
+  | table _time userIdentity.arn sourceIPAddress userAgent
+  | sort -_time
