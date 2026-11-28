@@ -1,0 +1,40 @@
+title: Bulk Cloud Storage Object Reads by One Principal
+id: 46e12bbd-27fc-5b02-a101-4ff2d2e04292
+status: experimental
+description: A high number of storage.objects.get calls by one principal in a short window. Normal applications
+  read what they need; a person or key pulling thousands of objects is either a backup that should be
+  a job, or someone collecting data to take. Needs Data Access audit logs enabled for Cloud Storage, which
+  are off by default.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.exfiltration
+- attack.t1530
+logsource:
+  product: gcp
+  service: audit
+detection:
+  selection:
+    protoPayload.methodName: storage.objects.get
+  condition: selection
+falsepositives:
+- Backup or ETL job (identify it once and allowlist the service account)
+- Analytics job reading a partitioned dataset (same treatment)
+level: medium
+x_threshold:
+  count: 500
+  group_by: protoPayload.authenticationInfo.principalEmail
+  timeframe: 10m
+x_data_sources:
+- Cloud Audit Logs, Data Access for storage.googleapis.com (must be enabled per bucket or project)
+- protoPayload.authenticationInfo.principalEmail, protoPayload.resourceName, protoPayload.requestMetadata.callerIp
+x_triage:
+- 'Identify the principal: a service account is usually a job, a user account at 3am is not.'
+- Check where the reads came from and whether the same principal wrote or shared anything afterwards.
+- 'Size the exposure: count distinct objects and the buckets involved, then check for a public binding
+  or an external share.'
+x_splunk_spl: |-
+  index=gcp sourcetype=gcp:pubsub:message "protoPayload.methodName"="storage.objects.get"
+  | stats count dc('protoPayload.resourceName') as objects by "protoPayload.authenticationInfo.principalEmail" "protoPayload.requestMetadata.callerIp"
+  | where count>=500
+  | sort -count
