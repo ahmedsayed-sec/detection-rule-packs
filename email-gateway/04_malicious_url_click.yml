@@ -1,0 +1,34 @@
+title: User Clicked a URL the Gateway Rewrote and Verdicts Malicious
+id: 5bce18cb-6cc5-5ef8-b2e5-a4530dc415f6
+status: experimental
+description: A click-time verdict of malicious or phishing on a rewritten URL. The user has already clicked,
+  so the question is what happened on the endpoint next. This is the highest-value event most gateways
+  produce.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.execution
+- attack.t1204.001
+logsource:
+  category: email
+detection:
+  selection:
+    event: url_click
+    verdict:
+    - malicious
+    - phishing
+  condition: selection
+falsepositives:
+- Stale categorisation of a site that has since been cleaned
+- Security staff detonating links (allowlist the SOC)
+level: high
+x_data_sources:
+- Gateway URL-rewrite / click-time protection logs with verdicts
+x_triage:
+- 'Call the user: did they enter credentials or open a download? Reset credentials if yes.'
+- Check the endpoint for the downloaded file or child browser processes (EDR).
+- Block the URL and sender, then search gateway logs for other recipients of the same message.
+x_splunk_spl: |-
+  index=email event=url_click (verdict=malicious OR verdict=phishing)
+  | table _time user url from subject
+  | sort -_time

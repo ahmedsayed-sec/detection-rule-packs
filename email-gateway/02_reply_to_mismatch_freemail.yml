@@ -1,0 +1,46 @@
+title: Corporate-Looking Sender With Freemail Reply-To
+id: c1d83611-f902-5182-9e8f-77091700a5a3
+status: experimental
+description: 'The From domain looks corporate but the Reply-To points at a freemail provider (gmail, outlook,
+  yahoo, hotmail, proton). Replies then leave the real organisation''s mail system: the standard BEC /
+  CEO-fraud setup.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.initial_access
+- attack.t1566.002
+logsource:
+  category: email
+detection:
+  selection:
+    reply_to_domain|endswith:
+    - gmail.com
+    - outlook.com
+    - hotmail.com
+    - yahoo.com
+    - proton.me
+    - protonmail.com
+  freemail_from:
+    from_domain|endswith:
+    - gmail.com
+    - outlook.com
+    - hotmail.com
+    - yahoo.com
+    - proton.me
+    - protonmail.com
+  condition: selection and not freemail_from
+falsepositives:
+- Legitimate vendors whose ticketing system sets a freemail reply-to (rare, verify)
+- Newsletters with mismatched headers
+level: medium
+x_data_sources:
+- Gateway logs with both From and Reply-To domains
+x_triage:
+- 'Read the message: requests for payment changes, gift cards or secrecy are BEC until proven otherwise.'
+- Check whether the From domain is a lookalike of a real partner (one-letter swaps).
+- Warn the recipient before they reply; search for other mail from the same pair.
+x_splunk_spl: |-
+  index=email direction=inbound (reply_to_domain="*gmail.com" OR reply_to_domain="*outlook.com" OR reply_to_domain="*proton.me" OR reply_to_domain="*yahoo.com")
+  | where NOT match(from_domain, "(gmail|outlook|hotmail|yahoo|proton)")
+  | stats count values(recipients) as rcpts by from_domain reply_to_domain subject
+  | sort -count

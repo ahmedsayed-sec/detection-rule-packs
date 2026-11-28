@@ -1,0 +1,43 @@
+title: Email With Executable or Script Attachment
+id: 3efd3047-6fa8-5cc8-b6ed-f53fa33acf5c
+status: experimental
+description: An inbound email carrying an executable or active-content attachment (.exe, .scr, .js, .vbs,
+  .ps1, .bat, .com, .pif, .lnk, .iso, .img). The classic malware-delivery shape; most gateways block these
+  outright, so an allowed one matters.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.initial_access
+- attack.t1566.001
+logsource:
+  category: email
+detection:
+  selection:
+    direction: inbound
+    attachment_ext|endswith:
+    - .exe
+    - .scr
+    - .js
+    - .vbs
+    - .ps1
+    - .bat
+    - .com
+    - .pif
+    - .lnk
+    - .iso
+    - .img
+  condition: selection
+falsepositives:
+- IT distributing tools internally (route those through a share instead)
+- Signed installers from known vendors (allowlist per sender)
+level: medium
+x_data_sources:
+- Gateway message logs with attachment file names or extensions
+x_triage:
+- 'Check the verdict: if the gateway quarantined it, confirm no user self-released it.'
+- Look up the attachment hash (if logged) in VirusTotal and your intel watchlists.
+- Search the same sender and attachment name across all recipients to scope the campaign.
+x_splunk_spl: |-
+  index=email direction=inbound (attachment_ext="*.exe" OR attachment_ext="*.scr" OR attachment_ext="*.js" OR attachment_ext="*.vbs" OR attachment_ext="*.iso" OR attachment_ext="*.lnk")
+  | stats count values(recipients) as rcpts by from subject attachment_ext
+  | sort -count

@@ -1,0 +1,34 @@
+title: Inbound Mail Claiming Your Own Domain Failing DMARC
+id: 84580a7c-d45a-50da-9a47-8d4e190418fb
+status: experimental
+description: An inbound message whose From domain is one of your own domains but which fails DMARC (or
+  both SPF and DKIM). Either your own sending is misconfigured or someone outside is spoofing you to your
+  users.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.initial_access
+- attack.t1566.002
+logsource:
+  category: email
+detection:
+  selection:
+    from_domain|endswith:
+    - example.com
+    - example.org
+    dmarc: fail
+  condition: selection
+falsepositives:
+- Misconfigured internal application or marketing platform sending as you
+- Mailing lists that break DKIM and SPF in transit
+level: high
+x_data_sources:
+- Gateway logs with authentication results (SPF, DKIM, DMARC) per message
+x_triage:
+- List all sources sending as your domain and fix or block each one; this doubles as DMARC-rollout telemetry.
+- If the source IP is not a known sender of yours, treat as spoofing and hunt the recipients.
+- Move the domain to DMARC p=reject once the legitimate sources are mapped.
+x_splunk_spl: |-
+  index=email direction=inbound from_domain="*example.com" (dmarc=fail OR (spf=fail dkim=fail))
+  | stats count values(recipients) as rcpts by src_ip from subject
+  | sort -count
