@@ -1,0 +1,44 @@
+title: Cloud Storage Bucket Made Public
+id: 805add86-6764-5c14-b2c5-4c2691281d68
+status: experimental
+description: 'A bucket policy binding that grants access to allUsers or allAuthenticatedUsers. Public
+  buckets are the most common cause of GCP data exposure, and the same call is what an attacker uses to
+  stage stolen data for download without needing credentials. allAuthenticatedUsers is not safer: it means
+  any Google account on the internet.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.collection
+- attack.t1530
+logsource:
+  product: gcp
+  service: audit
+detection:
+  selection_method:
+    protoPayload.methodName:
+    - storage.setIamPermissions
+    - google.iam.v1.IAMPolicy.SetIamPolicy
+    - SetIamPolicy
+  selection_public:
+    protoPayload.request|contains:
+    - allUsers
+    - allAuthenticatedUsers
+  condition: selection_method and selection_public
+falsepositives:
+- Deliberate public hosting of static assets (allowlist the bucket and require it to hold only public
+  content)
+- Data-share bucket where a partner is granted access (use a specific principal, not allUsers)
+level: high
+x_data_sources:
+- Cloud Audit Logs, Admin Activity for storage.googleapis.com
+- protoPayload.request (the new policy), protoPayload.resourceName (the bucket)
+x_triage:
+- Identify the bucket and check whether it holds anything that is not meant to be public.
+- Review object access logs since the change for downloads from unexpected countries or user agents.
+- 'Revert the binding, then check the caller''s other actions: a public bucket plus a key creation is
+  staging for exfiltration.'
+x_splunk_spl: |-
+  index=gcp sourcetype=gcp:pubsub:message ("protoPayload.methodName"="storage.setIamPermissions" OR "protoPayload.methodName"="*SetIamPolicy")
+  | search "protoPayload.request"="*allUsers*" OR "protoPayload.request"="*allAuthenticatedUsers*"
+  | table _time "protoPayload.authenticationInfo.principalEmail" "protoPayload.resourceName" "protoPayload.request"
+  | sort -_time

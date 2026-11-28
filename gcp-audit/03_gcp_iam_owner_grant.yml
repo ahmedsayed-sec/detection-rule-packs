@@ -1,0 +1,42 @@
+title: IAM Grant of Owner or Editor
+id: 1faf44c8-3112-5603-9f16-6d506f13fda1
+status: experimental
+description: SetIamPolicy adding roles/owner or roles/editor to a principal. Editor covers almost every
+  service in the project and Owner adds role management on top, so either one is a short path to full
+  control of everything in the project. Grants made by a principal that has never done it before are the
+  ones to look at first.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.privilege_escalation
+- attack.t1098.003
+logsource:
+  product: gcp
+  service: audit
+detection:
+  selection_method:
+    protoPayload.methodName:
+    - google.iam.v1.IAMPolicy.SetIamPolicy
+    - SetIamPolicy
+    - google.iam.admin.v1.SetIAMPolicy
+  selection_role:
+    protoPayload.request|contains:
+    - roles/owner
+    - roles/editor
+  condition: selection_method and selection_role
+falsepositives:
+- Project bootstrap or IaC pipeline that sets a known policy (pin to the pipeline's service account)
+- Break-glass grant during an incident (ticketed and removed afterwards)
+level: high
+x_data_sources:
+- Cloud Audit Logs, Admin Activity for cloudresourcemanager.googleapis.com and iam.googleapis.com
+- protoPayload.request (the policy diff), protoPayload.authenticationInfo.principalEmail
+x_triage:
+- Resolve the member in the binding to a person or service account and confirm it was them.
+- 'Check what the newly privileged principal did next: key creation, bucket policy changes, instance creation.'
+- Revert the binding if unapproved, then hunt for other grants by the same caller across projects.
+x_splunk_spl: |-
+  index=gcp sourcetype=gcp:pubsub:message "protoPayload.methodName"="*SetIamPolicy"
+  | search "protoPayload.request"="*roles/owner*" OR "protoPayload.request"="*roles/editor*"
+  | table _time "protoPayload.authenticationInfo.principalEmail" "protoPayload.requestMetadata.callerIp" "protoPayload.request"
+  | sort -_time
