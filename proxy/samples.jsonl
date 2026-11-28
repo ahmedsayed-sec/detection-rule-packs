@@ -1,0 +1,12 @@
+{"rule": "01_suspicious_filetype_download.yml", "expect": true, "event": {"src_ip": "10.0.0.44", "url": "http://cdn-files.example.net/setup.exe", "action": "allowed", "method": "GET"}}
+{"rule": "01_suspicious_filetype_download.yml", "expect": false, "event": {"src_ip": "10.0.0.44", "url": "https://www.example.com/index.html", "action": "allowed", "method": "GET"}}
+{"rule": "02_direct_to_ip_request.yml", "expect": true, "event": {"src_ip": "10.0.0.44", "dest": "185.220.101.4", "url": "http://185.220.101.4/gate.php", "action": "allowed"}}
+{"rule": "02_direct_to_ip_request.yml", "expect": false, "event": {"src_ip": "10.0.0.44", "dest": "example.com", "url": "http://example.com/", "action": "allowed"}}
+{"rule": "03_connect_unusual_port.yml", "expect": true, "event": {"src_ip": "10.0.0.44", "method": "CONNECT", "dest": "185.220.101.4", "dest_port": "22", "action": "allowed"}}
+{"rule": "03_connect_unusual_port.yml", "expect": false, "event": {"src_ip": "10.0.0.44", "method": "CONNECT", "dest": "mail.example.com", "dest_port": "443", "action": "allowed"}}
+{"rule": "04_post_volume_exfil.yml", "expect": true, "event": {"src_ip": "10.0.0.44", "method": "POST", "dest": "files.example.net", "url": "https://files.example.net/u", "action": "allowed", "bytes_out": "60000000"}}
+{"rule": "04_post_volume_exfil.yml", "expect": false, "event": {"src_ip": "10.0.0.44", "method": "GET", "dest": "www.example.com", "url": "https://www.example.com/", "action": "allowed", "bytes_out": "0"}}
+{"rule": "05_uncategorised_domain.yml", "expect": true, "event": {"src_ip": "10.0.0.44", "dest": "update-cdn-7.example.xyz", "category": "Uncategorized", "action": "allowed"}}
+{"rule": "05_uncategorised_domain.yml", "expect": false, "event": {"src_ip": "10.0.0.44", "dest": "www.example.com", "category": "Business", "action": "allowed"}}
+{"rule": "06_scripting_user_agent.yml", "expect": true, "event": {"src_ip": "10.0.0.44", "url": "http://files.example.net/p.ps1", "user_agent": "Mozilla/5.0 curl/7.68.0", "action": "allowed"}}
+{"rule": "06_scripting_user_agent.yml", "expect": false, "event": {"src_ip": "10.0.0.44", "url": "https://www.example.com/", "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0", "action": "allowed"}}

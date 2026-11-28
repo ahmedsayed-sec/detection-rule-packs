@@ -1,0 +1,36 @@
+title: Scripting-Tool User Agent (curl, wget, PowerShell, python-requests)
+id: da64e676-25a4-5088-b222-d8745f65b185
+status: experimental
+description: A request whose user agent is a command-line or scripting HTTP client. People browse with
+  browsers; curl, wget, PowerShell and python-requests in proxy logs usually mean a script, and in an
+  incident they often mean the attacker's script.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.command_and_control
+- attack.t1105
+logsource:
+  category: proxy
+detection:
+  selection:
+    user_agent|contains:
+    - curl
+    - wget
+    - WindowsPowerShell
+    - python-requests
+    - Go-http-client
+  condition: selection
+falsepositives:
+- Monitoring and health-check scripts
+- Package managers and update services (allowlist known servers)
+level: low
+x_data_sources:
+- Proxy logs with user agent string
+x_triage:
+- Identify the source host and what process ran (Sysmon 3 links the connection to the process).
+- Check what was downloaded and where it was written on disk.
+- A scripting UA from a user workstation is more suspicious than from a server.
+x_splunk_spl: |-
+  index=proxy (user_agent="*curl*" OR user_agent="*wget*" OR user_agent="*PowerShell*" OR user_agent="*python-requests*")
+  | stats count values(url) as urls by src_ip user_agent
+  | sort -count

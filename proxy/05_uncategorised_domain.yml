@@ -1,0 +1,36 @@
+title: Request to an Uncategorised or Parked Domain
+id: e603b90e-628e-5ec5-8f5c-caea6b656aa8
+status: experimental
+description: A request the proxy could not categorise, or categorised as parked/newly-registered. Attackers
+  use fresh domains precisely because they have no category or reputation yet. Weak alone; stack with
+  other signals.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.command_and_control
+- attack.t1071.001
+logsource:
+  category: proxy
+detection:
+  selection:
+    category:
+    - Uncategorized
+    - uncategorized
+    - Newly Registered
+    - Parked
+    - none
+  condition: selection
+falsepositives:
+- Small legitimate business sites not yet categorised
+- Brand-new SaaS tools before categorisation catches up
+level: low
+x_data_sources:
+- Proxy/SWG logs with URL category (Blue Coat, Zscaler, FortiGate webfilter)
+x_triage:
+- 'Check how many hosts visited the domain: one host is a click, many hosts is a campaign.'
+- Pivot to the domain in passive DNS; check registration age and name servers.
+- If the visit follows an inbound email link (check gateway logs), treat as phishing follow-through.
+x_splunk_spl: |-
+  index=proxy (category=uncategorized OR category="Newly Registered" OR category=parked)
+  | stats count dc(src_ip) as hosts by dest category
+  | sort -count
