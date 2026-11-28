@@ -1,0 +1,42 @@
+title: Azure RBAC Owner or User Access Administrator Assigned
+id: ce8f9e82-272f-599f-8df8-c048a722c45d
+status: experimental
+description: A role assignment created at subscription or resource scope granting Owner or User Access
+  Administrator. Owner can assign roles, so a single Owner grant at subscription scope is full control
+  of everything in it. The role definition GUID is matched because the Activity log request body carries
+  the GUID, not the display name.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.privilege_escalation
+- attack.t1098.003
+logsource:
+  product: azure
+  service: activity
+detection:
+  selection:
+    operationName.value:
+    - Microsoft.Authorization/roleAssignments/write
+    - MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE
+  selection_role:
+    properties|contains:
+    - 8e3af657-a8ff-443c-a75c-2fe8c4bcb635
+    - 18d7d88d-d35e-4fb5-a5c3-7773c20a72d9
+  condition: selection and selection_role
+falsepositives:
+- Subscription vending or landing-zone automation (pin to the pipeline's service principal)
+- Break-glass grant during an incident (ticketed, time-bound, removed after)
+level: high
+x_data_sources:
+- Azure Activity log, Administrative category, exported to the SIEM
+- operationName.value, properties (request body with roleDefinitionId), caller, callerIpAddress
+x_triage:
+- Resolve the roleDefinitionId GUID to a role name and the principal to a person or app.
+- 'Check whether the caller normally does this: a service principal granting Owner to a user is the pattern
+  to worry about.'
+- Review what the newly privileged principal did after the assignment, then revert if it was not approved.
+x_splunk_spl: |-
+  index=azure sourcetype=azure:activity operationName.value="Microsoft.Authorization/roleAssignments/write"
+  | search properties="*8e3af657-a8ff-443c-a75c-2fe8c4bcb635*" OR properties="*18d7d88d-d35e-4fb5-a5c3-7773c20a72d9*"
+  | table _time caller callerIpAddress resourceId properties
+  | sort -_time
