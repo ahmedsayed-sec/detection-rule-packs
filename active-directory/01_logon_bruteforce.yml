@@ -1,0 +1,39 @@
+title: 'Account Logon Brute Force: Repeated Failed Logons Against One Account'
+id: 169a01b7-7e91-5c17-9718-9fbc714fcc30
+status: experimental
+description: Ten or more failed logons (event 4625) against one account from one source within five minutes.
+  Sub-status 0xC000006A means a bad password, 0xC0000064 a non-existent user (guessing).
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.credential_access
+- attack.t1110.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: '4625'
+  condition: selection
+falsepositives:
+- Service account with a stale password after a password change
+- User locked out of a mapped drive or phone that keeps retrying
+level: medium
+x_threshold:
+  count: 10
+  window: 5m
+  by: TargetUserName + IpAddress
+x_data_sources:
+- DC Security log, Audit Logon subcategory (success and failure)
+x_triage:
+- 'Group the failures by SubStatus: 0xC000006A is wrong password on a real account, 0xC0000064 is username
+  guessing.'
+- Check whether the source is internal, a VPN pool or external.
+- Look for a 4624 from the same source and account shortly after the failures (see logon_success_after_failures).
+- If a lockout policy fired, treat repeated lockouts of the same account as an incident, not noise.
+x_splunk_spl: |-
+  index=windows EventCode=4625
+  | bin _time span=5m
+  | stats count values(Sub_Status) as reasons by _time Target_User_Name Ip_Address host
+  | where count>=10
+  | sort -count
