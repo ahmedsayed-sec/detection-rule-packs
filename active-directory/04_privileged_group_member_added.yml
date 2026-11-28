@@ -1,0 +1,42 @@
+title: Member Added to a Privileged Group
+id: fa064e50-4e47-5552-8d6a-e2483b05e319
+status: experimental
+description: An account was added to Domain Admins, Enterprise Admins, Schema Admins or the built-in Administrators
+  group (events 4728 global, 4732 local, 4756 universal). A classic persistence and privilege-escalation
+  move.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.persistence
+- attack.t1098
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID:
+    - '4728'
+    - '4732'
+    - '4756'
+    TargetUserName|contains:
+    - Domain Admins
+    - Enterprise Admins
+    - Schema Admins
+    - Administrators
+  condition: selection
+falsepositives:
+- Approved admin onboarding or PAM/just-in-time elevation tooling
+- Group policy driven membership management
+level: high
+x_data_sources:
+- DC Security log, Audit Security Group Management subcategory
+x_triage:
+- Confirm a change request exists for the added member and the group.
+- Check who added them (SubjectUserName) and whether that account itself should have that right.
+- 'Review the added account: when was it created (4720), from where does it log on.'
+- 'If unauthorised: remove the member, reset its credentials and review actions taken while it was privileged.'
+x_splunk_spl: |-
+  index=windows EventCode IN (4728,4732,4756) ("Domain Admins" OR "Enterprise Admins" OR "Schema Admins" OR "Administrators")
+  | eval grp=coalesce(Group_Name, Target_User_Name)
+  | table _time host Subject_User_Name Member_Name grp
+  | sort -_time

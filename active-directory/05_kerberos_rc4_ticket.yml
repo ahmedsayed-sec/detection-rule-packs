@@ -1,0 +1,37 @@
+title: Kerberos Service Ticket Requested With RC4 Encryption (Possible Kerberoasting)
+id: e1a5b77b-d95b-5eed-b1b7-b23b90ab501c
+status: experimental
+description: A Kerberos service ticket (event 4769) was issued with RC4 encryption (0x17) instead of AES.
+  Kerberoasting tools request RC4 because it is faster to crack. Machine accounts are excluded.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.credential_access
+- attack.t1558.003
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: '4769'
+    TicketEncryptionType: '0x17'
+  filter:
+    ServiceName|endswith: $
+  condition: selection and not filter
+falsepositives:
+- Legacy applications that genuinely only support RC4
+- Old service accounts never re-keyed for AES
+level: medium
+x_data_sources:
+- DC Security log, Audit Kerberos Service Ticket Operations subcategory
+x_triage:
+- 'Look up the service account (ServiceName): does it legitimately need RC4, or is AES enabled for it.'
+- Check the requesting account and host for other 4769 bursts across many distinct SPNs in a short window
+  (roasting behaviour).
+- 'If malicious: reset the service account password twice, review the requesting host, and hunt for the
+  cracked password being replayed.'
+x_splunk_spl: |-
+  index=windows EventCode=4769 Ticket_Encryption_Type=0x17 NOT Service_Name="*$"
+  | stats count dc(Service_Name) as spns values(Service_Name) as spn_list by Account_Name Client_Address
+  | where spns>=3
+  | sort -spns
