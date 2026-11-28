@@ -1,0 +1,47 @@
+title: Domain Logon Succeeded Shortly After Repeated Failures
+id: 69545c26-2cd5-56c7-b698-c4b6e45bbd63
+status: experimental
+description: A successful network or remote-interactive logon (4624, type 3 or 10) from a source that
+  produced several 4625 failures for the same account in the preceding 10 minutes. Possible successful
+  brute force or password spray hit.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.credential_access
+- attack.t1110
+- attack.initial_access
+- attack.t1078
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: '4624'
+    LogonType:
+    - '3'
+    - '10'
+  condition: selection
+falsepositives:
+- User who mistyped a new password a few times before getting it right
+level: high
+x_threshold:
+  count: 1
+  window: 10m
+  by: TargetUserName + IpAddress
+  note: needs a join with prior 4625 failures; see SPL
+x_data_sources:
+- DC Security log, Audit Logon subcategory
+x_triage:
+- Confirm with the account owner that the logon was them.
+- 'Check the logon type and source: type 3 is network (SMB, IIS), type 10 is RDP.'
+- 'Review what the session touched: group membership changes, new accounts, unusual processes on the target
+  host.'
+- If not the owner, disable the account, revoke sessions and reset the password; check for the same password
+  on other accounts.
+x_splunk_spl: |-
+  index=windows (EventCode=4625 OR EventCode=4624)
+  | eval outcome=if(EventCode=4625,"fail","ok")
+  | sort 0 Target_User_Name Ip_Address _time
+  | streamstats time_window=10m count(eval(outcome="fail")) as prior_fail by Target_User_Name Ip_Address
+  | where outcome="ok" AND prior_fail>=5 AND Logon_Type IN (3,10)
+  | table _time host Target_User_Name Ip_Address Logon_Type prior_fail
