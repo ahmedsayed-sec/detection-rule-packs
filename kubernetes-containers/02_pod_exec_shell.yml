@@ -1,0 +1,37 @@
+title: Command Executed Inside a Pod
+id: 4e35e992-9539-5f94-95b9-955ec1e8023e
+status: experimental
+description: 'A create on the pods/exec subresource: someone ran a command in a running container. Developers
+  do this constantly during debugging, which is why the rule needs context rather than suppression - but
+  it is also the standard way an attacker with a token moves from an API credential to a shell in the
+  workload. The command itself is in requestURI as query parameters.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.execution
+- attack.t1609
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  selection:
+    objectRef.subresource: exec
+    verb: create
+  condition: selection
+falsepositives:
+- Developer debugging sessions (correlate with who is on shift and whether the namespace is production)
+- Platform tooling that execs into pods to collect diagnostics
+level: high
+x_data_sources:
+- Kubernetes API audit log with Metadata level
+- objectRef.namespace, objectRef.name, user.username, requestURI (contains command= and the command),
+  sourceIPs
+x_triage:
+- 'Read requestURI: a shell with a download or a base64 blob is not debugging.'
+- Identify the user and whether they have any business in that namespace.
+- 'Check what the process did inside the pod: image, mounts, and whether it reached the cloud metadata
+  endpoint or the service account token.'
+x_splunk_spl: |-
+  index=k8s sourcetype=k8s:audit objectRef.subresource=exec verb=create
+  | table _time user.username objectRef.namespace objectRef.name requestURI sourceIPs
+  | sort -_time
