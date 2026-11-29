@@ -1,0 +1,45 @@
+title: Executable or DLL Written to a Temp or Public Path
+id: a9b22eee-30f6-5952-80a6-97145c5553e8
+status: experimental
+description: A PE file created under Temp, ProgramData or Users\Public. These are the directories malware
+  uses because a normal user can write to them and they are not where software installs. A downloader
+  writing its payload, a dropped DLL for sideloading and a script unpacking a tool all land here.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.command_and_control
+- attack.t1105
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  selection:
+    EventID: '11'
+  selection_ext:
+    TargetFilename|endswith:
+    - .exe
+    - .dll
+    - .scr
+  selection_path:
+    TargetFilename|contains:
+    - \Temp\
+    - \ProgramData\
+    - \Users\Public\
+  condition: selection and selection_ext and selection_path
+falsepositives:
+- Software that legitimately unpacks to Temp during install or update (allowlist by the installing Image)
+- Developer tools and build agents that stage binaries in Temp
+level: medium
+x_data_sources:
+- Sysmon EID 11 (FileCreate) with TargetFilename and Image
+- Hashes are not in EID 11; follow up with EID 1 when the file executes
+x_triage:
+- 'Identify the writing process (Image): a browser or an Office app writing a .dll to Temp is the interesting
+  case.'
+- Check whether the file was executed afterwards (EID 1 with that path) and what it did.
+- Collect the file before deleting it; the hash is what makes it actionable.
+x_splunk_spl: |-
+  index=windows sourcetype=XmlWinEventLog:Microsoft-Windows-Sysmon/Operational EventID=11
+  | search TargetFilename="*\\Temp\\*.exe" OR TargetFilename="*\\Temp\\*.dll" OR TargetFilename="*\\ProgramData\\*.exe" OR TargetFilename="*\\Users\\Public\\*.exe"
+  | table _time Computer Image TargetFilename
+  | sort -_time

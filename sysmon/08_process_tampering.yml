@@ -1,0 +1,34 @@
+title: Sysmon Process Tampering Detected
+id: a210c7d4-aebc-5151-90f9-f6f2c4db40ad
+status: experimental
+description: Sysmon EID 25 fires when a process image is replaced, locked or hijacked - process hollowing,
+  herpaderping and similar techniques where a legitimate process ends up running attacker code. Sysmon
+  makes this call itself, which makes the rule short and the signal unusually clean.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  selection:
+    EventID: '25'
+  condition: selection
+falsepositives:
+- Some endpoint agents and packers trigger it on their own updates (verify the Image signer)
+- Rare false positives from heavy software deployment tooling
+level: critical
+x_data_sources:
+- Sysmon EID 25 (ProcessTampering) with Image and Type
+- Requires a reasonably recent Sysmon version (14+) and the event type enabled
+x_triage:
+- 'Read Type: ''Image is replaced'' or ''Image is hijacked'' on a system binary is the malicious case.'
+- Identify the process that performed the tampering and what it wrote to disk.
+- Isolate the host; this technique is used to hide code, so assume the visible process is not what it
+  claims to be.
+x_splunk_spl: |-
+  index=windows sourcetype=XmlWinEventLog:Microsoft-Windows-Sysmon/Operational EventID=25
+  | table _time Computer Image Type User
+  | sort -_time
