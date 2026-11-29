@@ -1,0 +1,42 @@
+title: ABAP Debugger or Field Content Change in Production
+id: e7f3b181-93e2-5ba0-9864-de5571978635
+status: experimental
+description: 'Debugging activity and field-content changes recorded by the audit log: CUM (jump to the
+  ABAP debugger), CUK (C debugging activated), CUL (field content changed), CUN/CUO/CUP (process stopped
+  from the debugger, explicit commit or rollback, non-exclusive debugging session). The debugger lets
+  a user change program variables at runtime, which is how application controls get bypassed - the classic
+  case being a payment run with altered bank details.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.impact
+- attack.t1565.001
+logsource:
+  product: sap
+  service: audit
+detection:
+  selection:
+    message_id:
+    - CUM
+    - CUK
+    - CUL
+    - CUN
+    - CUO
+    - CUP
+  condition: selection
+falsepositives:
+- Developer debugging in the development client (these should not appear in production at all)
+- Basis troubleshooting during an incident, with the debugger in a system copy
+level: critical
+x_data_sources:
+- SAP Security Audit Log with the corresponding events activated in the profile
+- message_id, user, client, terminal, message_text (names the program, line and field)
+x_triage:
+- 'Check the client: debugging in a production client is the finding, debugging in development is not.'
+- 'Read message_text for the program and field: a change to a bank, vendor or amount field is a fraud
+  signal.'
+- Identify the user, then pull the business documents touched in that session from the application log.
+x_splunk_spl: |-
+  index=sap sourcetype=sap:audit (message_id=CUM OR message_id=CUK OR message_id=CUL OR message_id=CUN OR message_id=CUO OR message_id=CUP)
+  | table _time user client terminal message_text
+  | sort -_time

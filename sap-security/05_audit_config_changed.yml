@@ -1,0 +1,39 @@
+title: SAP Audit Configuration Changed or Slot Deactivated
+id: 1aa14cb4-2217-5f12-9119-1c47003f0bfd
+status: experimental
+description: 'A change to the Security Audit Log configuration: the audit profile edited (AUE), a filter
+  slot deactivated (AUI), the active status changed (AUJ), or the audit medium switched (FU0). This is
+  the SAP form of turning off the camera. It is occasionally done by a basis administrator during troubleshooting,
+  which is why the change record is the first thing to check.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: sap
+  service: audit
+detection:
+  selection:
+    message_id:
+    - AUE
+    - AUI
+    - AUJ
+    - FU0
+  condition: selection
+falsepositives:
+- Planned audit profile change by the security team (change-ticketed)
+- Release upgrade that resets the profile (should be followed by a re-import)
+level: critical
+x_data_sources:
+- SAP Security Audit Log, system/housekeeping class (these events are recorded regardless of the class
+  settings in most releases)
+- message_id, user, terminal, message_text
+x_triage:
+- 'Re-activate the profile first, then investigate: a system with the audit log off has no history afterwards.'
+- Check what the same account did in the 30 minutes before the change.
+- Compare with the change record; a deactivation with no matching re-activation is the pattern that matters.
+x_splunk_spl: |-
+  index=sap sourcetype=sap:audit (message_id=AUE OR message_id=AUI OR message_id=AUJ OR message_id=FU0)
+  | table _time user client terminal message_text
+  | sort -_time
