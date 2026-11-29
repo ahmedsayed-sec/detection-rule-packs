@@ -1,0 +1,39 @@
+title: Generic Table Access over RFC
+id: 13204933-87b2-5a50-9032-fbdb50ee7a6b
+status: experimental
+description: A generic table read over RFC - the RFC_READ_TABLE pattern. It lets a caller read any table
+  the account is authorized for, which is how a lot of SAP data extraction happens, both legitimately
+  (interface jobs) and not. CUZ records the generic access by RFC, DU9 the generic table access call with
+  its authorization check result.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.collection
+- attack.t1213
+logsource:
+  product: sap
+  service: audit
+detection:
+  selection:
+    message_id:
+    - CUZ
+    - DU9
+  condition: selection
+falsepositives:
+- Interface and reporting jobs that read tables over RFC by design (allowlist the RFC user and the source
+  host)
+- Third-party tools (GRC, archiving, monitoring) that use generic table reads
+level: high
+x_data_sources:
+- SAP Security Audit Log with the RFC function call class active
+- message_id, user, terminal, message_text (names the table), client
+x_triage:
+- 'Identify the RFC user and the calling host: a dialog user reading tables over RFC is unusual, a dedicated
+  interface user is not.'
+- 'Read the table name in message_text: payroll, bank details and user master tables are the ones that
+  matter.'
+- Check the volume and whether the same account read tables it has no business reading.
+x_splunk_spl: |-
+  index=sap sourcetype=sap:audit (message_id=CUZ OR message_id=DU9)
+  | table _time user client terminal message_text
+  | sort -_time

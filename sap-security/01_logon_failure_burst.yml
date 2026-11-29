@@ -1,0 +1,44 @@
+title: SAP Logon Failure Burst
+id: f1fee491-ee4a-54a1-863d-f64e41903ddf
+status: experimental
+description: Repeated failed dialog logons for one user or from one terminal. SAP locks an account after
+  a configured number of failures, which limits the damage, but a spray across many users stays under
+  that per-user limit and only shows up as a pattern of AU2 events. BU1 (password check failed) and AUO
+  (logon failed, older releases) carry the same signal on different releases.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.credential_access
+- attack.t1110.001
+logsource:
+  product: sap
+  service: audit
+detection:
+  selection:
+    message_id:
+    - AU2
+    - AUO
+    - BU1
+  condition: selection
+falsepositives:
+- User with a stale password saved in a GUI shortcut (one user, one terminal, slow rate)
+- Interface account whose password was changed without updating the RFC destination (shows up as AU6,
+  not AU2)
+level: medium
+x_threshold:
+  count: 10
+  group_by: terminal
+  timeframe: 5m
+x_data_sources:
+- SAP Security Audit Log with the dialog logon class (AU1/AU2) active in SM19
+- message_id, user, client, terminal, message_text, severity
+x_triage:
+- 'Count distinct users per terminal: many users from one address is a spray, one user repeatedly is a
+  person with the wrong password.'
+- Check for an AU1 (successful logon) for any targeted user right after the failures.
+- If a user did get in after the failures, treat the password as compromised and reset it.
+x_splunk_spl: |-
+  index=sap sourcetype=sap:audit message_id=AU2 OR message_id=AUO OR message_id=BU1
+  | stats count dc(user) as users values(user) as attempted by terminal
+  | where count>=10
+  | sort -count
