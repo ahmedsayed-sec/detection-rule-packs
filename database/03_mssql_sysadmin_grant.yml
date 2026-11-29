@@ -1,0 +1,37 @@
+title: Login Added to sysadmin Role
+id: ec149088-07bd-501d-ab37-60bc198d75c5
+status: experimental
+description: A login added to the sysadmin fixed server role. sysadmin bypasses every permission check
+  in the instance, including auditing controls, so it is the persistence move of choice for anyone who
+  has already got a login with enough rights. Legitimate changes are rare and usually part of a documented
+  build.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.persistence
+- attack.t1098
+logsource:
+  product: mssql
+  service: audit
+detection:
+  selection:
+    statement|contains:
+    - ALTER SERVER ROLE sysadmin ADD MEMBER
+    - ALTER SERVER ROLE [sysadmin] ADD MEMBER
+    - sp_addsrvrolemember
+  condition: selection
+falsepositives:
+- Build automation that provisions DBAs (pin to the build account and the change window)
+- Break-glass DBA access during an incident (ticketed)
+level: high
+x_data_sources:
+- SQL Server Audit with statement auditing on server role changes
+- statement, server_principal_name, client_ip, session_server_principal_name
+x_triage:
+- Identify the login that was granted sysadmin and the login that granted it.
+- 'Check what the new sysadmin login did next: xp_cmdshell, linked servers, backup to a share.'
+- Remove the membership if it was not approved, then review that actor's other statements.
+x_splunk_spl: |-
+  index=mssql sourcetype=mssql:audit ("ALTER SERVER ROLE sysadmin ADD MEMBER" OR "sp_addsrvrolemember")
+  | table _time server_principal_name session_server_principal_name client_ip statement
+  | sort -_time

@@ -1,0 +1,36 @@
+title: Database Dropped or Backups Deleted
+id: 67b535ad-aff0-5b48-a5f7-6927ee28261a
+status: experimental
+description: 'DROP DATABASE, or xp_delete_file pointed at backup files. This is what database ransomware
+  and a destructive insider look like before the ransom note: the recoverable copies go first. Any occurrence
+  outside a decommission is an incident.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.impact
+- attack.t1485
+logsource:
+  product: mssql
+  service: audit
+detection:
+  selection:
+    statement|contains:
+    - DROP DATABASE
+    - xp_delete_file
+  condition: selection
+falsepositives:
+- Decommissioning a database (change-ticketed, and usually preceded by a backup)
+- Retention job that deletes old backup files on a schedule (pin to the job's service account and path)
+level: critical
+x_data_sources:
+- SQL Server Audit with statement auditing, or Extended Events
+- statement, server_principal_name, client_ip, database_name
+x_triage:
+- Identify the login, client and target database; confirm against the change calendar before assuming
+  malice.
+- Check for a recent backup that is still intact and test that it restores.
+- 'Preserve the audit records for the session: a destructive actor usually deletes evidence next.'
+x_splunk_spl: |-
+  index=mssql sourcetype=mssql:audit ("DROP DATABASE" OR "xp_delete_file")
+  | table _time server_principal_name client_ip statement
+  | sort -_time
