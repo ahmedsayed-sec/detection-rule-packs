@@ -1,0 +1,35 @@
+title: SAP User Created
+id: 0f3e8699-4dc4-553a-a9c7-e915eb13c183
+status: experimental
+description: 'A new user master record (AU7). Routine in a system with a joiner process, and the second
+  half of a persistence step when it is not: an account created outside the ticket queue, with a type
+  that allows dialog logon and a profile nobody recognises, outlives the cleanup of whatever got the attacker
+  in.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.persistence
+- attack.t1136
+logsource:
+  product: sap
+  service: audit
+detection:
+  selection:
+    message_id: AU7
+  condition: selection
+falsepositives:
+- HR-driven joiner automation (pin to the provisioning account and the batch window)
+- Project or contractor onboarding done in bulk
+level: high
+x_data_sources:
+- SAP Security Audit Log with the user master record change class active
+- message_id, user (the created account), message_text, the acting user in the same record
+x_triage:
+- Identify who created the account and whether it is in the ticket queue.
+- 'Check the account''s user type and profiles: a dialog user with SAP_ALL created by a non-basis account
+  is the case to stop.'
+- Lock the account if unapproved, then check what it did and who created it.
+x_splunk_spl: |-
+  index=sap sourcetype=sap:audit message_id=AU7
+  | table _time user client terminal message_text
+  | sort -_time

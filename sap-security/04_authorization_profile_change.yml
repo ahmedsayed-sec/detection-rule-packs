@@ -1,0 +1,38 @@
+title: SAP Authorizations or Profile Assignment Changed
+id: b5401d84-36e3-50b8-b9e4-bed07057182b
+status: experimental
+description: A change to a user's authorizations or profile assignment (AUB, AUT, AUU), which is where
+  SAP_ALL and SAP_NEW get handed out. SAP_ALL is every authorization in the system; granting it turns
+  any account into a full administrator. This is the SAP equivalent of adding a user to Domain Admins,
+  and it is the step an attacker with SU01 access takes to make their access durable.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.persistence
+- attack.t1098
+logsource:
+  product: sap
+  service: audit
+detection:
+  selection:
+    message_id:
+    - AUB
+    - AUT
+    - AUU
+  condition: selection
+falsepositives:
+- Basis team role refresh after a release (bulk, from the basis account, in the change window)
+- Emergency access process that grants a profile for a defined period (should be ticketed and revoked)
+level: high
+x_data_sources:
+- SAP Security Audit Log with the user master record change class active
+- message_id, user, message_text (names the profile), terminal, the acting user
+x_triage:
+- Read message_text for SAP_ALL, SAP_NEW or a role that carries them; a grant of either to a dialog user
+  needs an explanation.
+- Identify the acting account and the host it came from.
+- Remove the assignment if unapproved, then check the account's activity since the change.
+x_splunk_spl: |-
+  index=sap sourcetype=sap:audit (message_id=AUB OR message_id=AUT OR message_id=AUU)
+  | table _time user client terminal message_text
+  | sort -_time
