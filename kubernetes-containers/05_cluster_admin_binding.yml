@@ -1,0 +1,41 @@
+title: Binding to cluster-admin Created
+id: 77c07b7c-1dc0-581e-98a4-58438f19d9a0
+status: experimental
+description: A ClusterRoleBinding created that references cluster-admin. It grants full control of the
+  cluster to whoever is bound, and it is the persistence step after any foothold that can create RBAC
+  objects. There is no legitimate reason for this to happen interactively on a running cluster.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.persistence
+- attack.t1098
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  selection:
+    objectRef.resource: clusterrolebindings
+    verb:
+    - create
+    - update
+    - patch
+  selection_role:
+    requestObject|contains: cluster-admin
+  condition: selection and selection_role
+falsepositives:
+- Cluster bootstrap and GitOps applying the platform's own bindings (allowlist the pipeline identity and
+  the change window)
+- Break-glass access during an incident (ticketed, removed afterwards)
+level: critical
+x_data_sources:
+- Kubernetes API audit log at Request or RequestResponse level for clusterrolebindings
+- requestObject (subjects and roleRef), user.username, sourceIPs
+x_triage:
+- 'Read the subjects: a binding to a human user or an unfamiliar service account is the case to stop.'
+- Check what that identity did next, especially secret reads and pod creation.
+- Delete the binding if unapproved and review every action by the creating identity in the last hour.
+x_splunk_spl: |-
+  index=k8s sourcetype=k8s:audit objectRef.resource=clusterrolebindings (verb=create OR verb=patch)
+  | search requestObject="*cluster-admin*"
+  | table _time user.username requestObject sourceIPs
+  | sort -_time
