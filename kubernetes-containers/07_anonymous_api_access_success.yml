@@ -1,0 +1,38 @@
+title: Unauthenticated Kubernetes API Request Succeeded
+id: 6f7b6556-416c-5167-839b-f0ac420f0f6c
+status: experimental
+description: A request from system:anonymous that the API server allowed. Anonymous access is only possible
+  when it has been enabled and RBAC has been granted to the system:unauthenticated group - usually by
+  accident, sometimes deliberately. Whatever was reachable is exposed to the internet.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.initial_access
+- attack.t1190
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  selection_user:
+    user.username: system:anonymous
+  selection_ok:
+    responseStatus.code:
+    - '200'
+    - '201'
+    - '204'
+  condition: selection_user and selection_ok
+falsepositives:
+- Health and readiness endpoints intentionally exposed (they should be the only anonymous-allowed paths)
+- A misconfigured load balancer health check that reaches the API
+level: high
+x_data_sources:
+- Kubernetes API audit log with Metadata level
+- user.username, requestURI, verb, sourceIPs, responseStatus.code
+x_triage:
+- 'Read requestURI: a discovery call is someone probing, a read of secrets or pods is an exposure.'
+- Check whether anonymous auth is enabled and what the system:unauthenticated binding allows.
+- Close anonymous access, then review the source IP for other activity against the cluster.
+x_splunk_spl: |-
+  index=k8s sourcetype=k8s:audit user.username=system:anonymous responseStatus.code<300
+  | table _time verb requestURI sourceIPs responseStatus.code
+  | sort -_time

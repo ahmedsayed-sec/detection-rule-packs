@@ -1,0 +1,42 @@
+title: Workload Created in kube-system
+id: c9075593-d29d-57bb-b0d9-22b34bfbdfbe
+status: experimental
+description: A pod, deployment or DaemonSet created in the kube-system namespace. kube-system holds the
+  control-plane components; a workload placed there is either a mistake or an attempt to run with the
+  privileges and tolerations the system components get, and to hide among them.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.defense_evasion
+- attack.t1610
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  selection:
+    objectRef.namespace: kube-system
+    verb: create
+    objectRef.resource:
+    - pods
+    - deployments
+    - daemonsets
+    - statefulsets
+    - jobs
+    - cronjobs
+  condition: selection
+falsepositives:
+- Cluster add-ons installed by the platform pipeline (allowlist the pipeline service account)
+- CNI, CSI and monitoring DaemonSets applied during cluster build
+level: high
+x_data_sources:
+- Kubernetes API audit log with Metadata level
+- user.username, objectRef.resource, objectRef.name, requestObject
+x_triage:
+- 'Identify the creator: the platform pipeline is expected, a human user or a workload''s service account
+  is not.'
+- Read the pod spec for privileged, hostPath, hostNetwork and tolerations.
+- Remove the workload if unapproved and check what it did while it ran.
+x_splunk_spl: |-
+  index=k8s sourcetype=k8s:audit objectRef.namespace=kube-system verb=create (objectRef.resource=pods OR objectRef.resource=daemonsets OR objectRef.resource=deployments)
+  | table _time user.username objectRef.resource objectRef.name sourceIPs
+  | sort -_time
