@@ -19,6 +19,9 @@ detection:
     action:
     - accept
     - close
+    - client-rst
+    - server-rst
+    - timeout
     dstport:
     - '445'
     - '3389'
@@ -38,5 +41,5 @@ x_triage:
 - Check destination reputation and whether it appears in the IOC feed.
 - Block the port outbound if no business need.
 x_splunk_spl: |-
-  index=network sourcetype=fortigate_traffic (action=accept OR action=close) dstport IN (445,3389,23,5985,5986) dstcountry!="Reserved"
+  index=network sourcetype=fortigate_traffic action IN (accept,close,client-rst,server-rst,timeout) dstport IN (445,3389,23,5985,5986) dstcountry!="Reserved"
   | stats sum(sentbyte) as bytes_out values(dstport) as ports by srcip dstip dstcountry

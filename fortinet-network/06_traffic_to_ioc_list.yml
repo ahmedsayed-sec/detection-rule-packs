@@ -17,6 +17,9 @@ detection:
     action:
     - accept
     - close
+    - client-rst
+    - server-rst
+    - timeout
   condition: selection
 falsepositives:
 - Stale or over-broad indicators (shared hosting, CDN IPs)
@@ -34,7 +37,7 @@ x_triage:
 - Identify the internal host and review its process and DNS activity.
 - If confirmed, isolate and add an enforced block.
 x_splunk_spl: |-
-  index=network sourcetype=fortigate_traffic (action=accept OR action=close)
+  index=network sourcetype=fortigate_traffic action IN (accept,close,client-rst,server-rst,timeout)
   | lookup ioc_ips.csv ip as dstip OUTPUT source as ioc_source
   | where isnotnull(ioc_source)
   | stats count values(ioc_source) by srcip dstip

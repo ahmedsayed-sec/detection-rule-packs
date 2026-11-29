@@ -16,6 +16,9 @@ detection:
     action:
     - accept
     - close
+    - client-rst
+    - server-rst
+    - timeout
   external:
     dstcountry|re: ^(?!Reserved).+
   condition: selection and external
@@ -34,5 +37,5 @@ x_triage:
 - Check what the host and user normally send.
 - If unknown, capture session details and escalate as possible exfiltration.
 x_splunk_spl: |-
-  index=network sourcetype=fortigate_traffic dstcountry!="Reserved" sentbyte>500000000
+  index=network sourcetype=fortigate_traffic action IN (accept,close,client-rst,server-rst,timeout) dstcountry!="Reserved" sentbyte>500000000
   | stats sum(sentbyte) as bytes by srcip dstip dstcountry user

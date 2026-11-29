@@ -15,6 +15,12 @@ Part of [detection-rule-packs](../README.md). Every rule is a Sigma-format YAML 
 | 7 | Unusually Large Outbound Transfer | medium | T1041 | `07_large_outbound_transfer.yml` |
 | 8 | Web Filter Blocked Malicious or Phishing Category | medium | T1566.002 | `08_webfilter_malicious_category.yml` |
 
+## Index, sourcetype and field names
+
+Field names and sourcetypes were checked against a real FortiGate traffic log forwarded by syslog into Splunk (sourcetype `fortigate_traffic`, key=value format). Confirmed in that log: type, subtype, level, logid, srcip, srcport, srcintf, dstip, dstport, dstintf, srccountry, dstcountry ("Reserved" for private addresses), action, policyid, policyname, service, proto, sentbyte, rcvdbyte, devname. The queries use `index=network` as a placeholder. Replace it with your own index name.
+
+Traffic `action` values include accept, close, deny, client-rst, server-rst, timeout and ip-conn. A session that was allowed by policy but ended by a TCP reset (client-rst, server-rst) or a timeout is still allowed traffic, so rules 4, 6 and 7 include those values. `sourcetype=fortigate_event` and `fortigate_utm` (rules 1 to 3 and 8), and the `user` field on traffic logs, are not verified against real logs. Some FortiOS versions use srcuser instead of user.
+
 ## Rule details
 
 ### 1. FortiGate Admin Login Failed

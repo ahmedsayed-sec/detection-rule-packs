@@ -14,3 +14,6 @@
 {"rule": "07_large_outbound_transfer.yml", "expect": false, "event": {"type": "traffic", "action": "close", "dstcountry": "Reserved", "sentbyte": "900000000"}}
 {"rule": "08_webfilter_malicious_category.yml", "expect": true, "event": {"type": "utm", "subtype": "webfilter", "action": "blocked", "catdesc": "Phishing", "hostname": "login-secure.example.invalid"}}
 {"rule": "08_webfilter_malicious_category.yml", "expect": false, "event": {"type": "utm", "subtype": "webfilter", "action": "passthrough", "catdesc": "News and Media", "hostname": "news.example.com"}}
+{"rule": "04_outbound_admin_protocols.yml", "expect": true, "event": {"type": "traffic", "subtype": "forward", "action": "client-rst", "dstport": "3389", "dstcountry": "Germany", "srcip": "10.1.1.50", "dstip": "192.0.2.50"}}
+{"rule": "06_traffic_to_ioc_list.yml", "expect": true, "event": {"type": "traffic", "subtype": "forward", "action": "server-rst", "srcip": "10.1.1.50", "dstip": "192.0.2.99", "dstcountry": "Reserved", "dstport": "555"}}
+{"rule": "07_large_outbound_transfer.yml", "expect": true, "event": {"type": "traffic", "subtype": "forward", "action": "timeout", "srcip": "10.1.1.50", "dstip": "192.0.2.77", "dstcountry": "Germany", "sentbyte": "600000000"}}
