@@ -1,0 +1,39 @@
+title: Very Long DNS Query (Possible Tunnelling)
+id: b999a338-2331-5756-b6d8-5758e4da41e4
+status: experimental
+description: 'A DNS query name longer than 52 characters before the first dot. Legitimate hostnames rarely
+  get that long; DNS tunnelling and DNS-based exfiltration encode data in the leftmost label, which is
+  exactly what this matches. It is a signal, not a verdict: CDN and telemetry hostnames can be long too.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.command_and_control
+- attack.t1071.004
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  selection:
+    EventID: '22'
+  selection_long:
+    QueryName|re: ^[A-Za-z0-9_-]{52,}
+  condition: selection and selection_long
+falsepositives:
+- Content delivery and telemetry hostnames with long hashed labels (allowlist the parent domain)
+- Endpoint agents that encode a host identifier in the query
+level: medium
+x_data_sources:
+- Sysmon EID 22 (DnsQuery) with QueryName and Image
+- The DNS client event collection option must be enabled in the Sysmon config
+x_triage:
+- 'Group by parent domain: one domain with hundreds of long queries is a tunnel; many domains with one
+  query each is normal browsing.'
+- 'Check the volume and the record types: TXT and NULL records at volume are the classic tunnel.'
+- If it looks like a tunnel, identify the process making the queries and the data it has access to.
+x_splunk_spl: |-
+  index=windows sourcetype=XmlWinEventLog:Microsoft-Windows-Sysmon/Operational EventID=22
+  | eval qlen=len(QueryName)
+  | where qlen>52
+  | rex field=QueryName "^(?<leftlabel>[^.]+)"
+  | stats count values(Image) as images by leftlabel QueryName
+  | sort -count

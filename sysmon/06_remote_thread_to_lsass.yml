@@ -1,0 +1,35 @@
+title: Remote Thread Created in LSASS
+id: e5847394-b3f4-5d97-9667-ac88d6c28135
+status: experimental
+description: CreateRemoteThread into lsass.exe. Process injection into LSASS is how a lot of credential
+  theft works without opening a read handle, and it is rare enough that any occurrence from a non-security
+  product deserves a look at the host.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.defense_evasion
+- attack.t1055
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  selection:
+    EventID: '8'
+    TargetImage|endswith: lsass.exe
+  condition: selection
+falsepositives:
+- Endpoint protection injecting its own module into LSASS (verify the SourceImage signature)
+- Some authentication packages and smart-card middleware
+level: critical
+x_data_sources:
+- Sysmon EID 8 (CreateRemoteThread) with SourceImage, TargetImage, StartAddress, StartModule
+- EID 8 is often excluded by default; enable it at least for lsass.exe targets
+x_triage:
+- 'Check StartModule: a thread starting in an unbacked region (StartModule empty) is injected code.'
+- Verify the SourceImage signer; anything unsigned or in a user-writable path is malicious.
+- 'Treat as credential compromise: isolate, reset the user''s credentials, and review authentication from
+  that host.'
+x_splunk_spl: |-
+  index=windows sourcetype=XmlWinEventLog:Microsoft-Windows-Sysmon/Operational EventID=8 TargetImage="*lsass.exe"
+  | table _time Computer SourceImage TargetImage StartAddress StartModule
+  | sort -_time
