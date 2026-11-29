@@ -1,0 +1,36 @@
+title: SQL Server xp_cmdshell Used or Enabled
+id: f63de05e-2983-5429-918c-4f123ceb31b3
+status: experimental
+description: xp_cmdshell runs an operating system command as the SQL Server service account, so a query
+  becomes a shell. It is disabled by default and should stay that way; either enabling it or calling it
+  means someone has command execution on the database host through SQL. This is a common step after a
+  SQL injection or a weak `sa` password.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.execution
+- attack.t1059
+logsource:
+  product: mssql
+  service: audit
+detection:
+  selection:
+    statement|contains: xp_cmdshell
+  condition: selection
+falsepositives:
+- Legacy maintenance jobs that still shell out (identify them, then move them to SQL Agent jobs or an
+  external scheduler)
+- DBA troubleshooting during an incident (ticketed)
+level: critical
+x_data_sources:
+- SQL Server Audit with statement auditing, or Extended Events on sql_statement_completed
+- statement (the batch text), database_name, server_principal_name, client_ip
+x_triage:
+- 'Read the command: `whoami`, `net user`, `certutil` or a download is an intrusion, not maintenance.'
+- Identify the login and client address that ran it, and check what else that login did in the session.
+- Disable xp_cmdshell again, then check whether the service account has rights it should not (local admin,
+  domain user).
+x_splunk_spl: |-
+  index=mssql sourcetype=mssql:audit "xp_cmdshell"
+  | table _time server_principal_name client_ip database_name statement
+  | sort -_time

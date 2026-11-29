@@ -1,0 +1,43 @@
+title: SQL Server Login Failure Burst
+id: 99fbab70-bdf6-54c7-9288-5a74c13de8d5
+status: experimental
+description: 'A run of failed SQL Server logins from one client address. SQL logins have no lockout by
+  default, so a password guessing run against the `sa` account or an application login can go on indefinitely
+  and only shows up as a line of 18456 errors in the error log. Watch the client address: a burst from
+  a web server''s own address is usually an application with a stale password, a burst from anywhere else
+  is someone guessing.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.credential_access
+- attack.t1110.001
+logsource:
+  product: mssql
+  service: errorlog
+detection:
+  selection:
+    message|contains: Login failed for user
+  condition: selection
+falsepositives:
+- Application with an expired password retrying in a loop (one account, one client, every few seconds)
+- Backup or monitoring tool left with old credentials
+level: medium
+x_threshold:
+  count: 10
+  group_by: client_ip
+  timeframe: 5m
+x_data_sources:
+- SQL Server error log shipped to the SIEM, or SQL Server Audit capturing failed logins
+- 'message (contains the reason and [CLIENT: x.x.x.x]), EventID 18456'
+x_triage:
+- 'Count distinct logins and clients: one login from one client is a config problem, many logins or many
+  clients is an attack.'
+- 'Check whether any attempt succeeded after the failures: search for a successful login from the same
+  client.'
+- Lock the targeted login out of the network path, and confirm the account is still needed.
+x_splunk_spl: |-
+  index=mssql sourcetype=mssql:errorlog "Login failed for user"
+  | rex field=_raw "\[CLIENT: (?<client_ip>[0-9a-fA-F\.:]+)\]"
+  | stats count values(login) as logins by client_ip
+  | where count>=10
+  | sort -count
