@@ -1,0 +1,46 @@
+title: LSASS Process Access with Credential-Dump Rights
+id: 1f615250-88ab-57e4-89d2-76fbfd2042c7
+status: experimental
+description: 'A process opening a handle to lsass.exe with access rights that allow reading its memory.
+  Mimikatz, ProcDump, Task Manager dumps and most credential theft tooling all produce this event. The
+  access mask is the discriminator: 0x1010 and 0x1410 are the classic dump rights, 0x1fffff is a full-access
+  handle.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.credential_access
+- attack.t1003.001
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  selection:
+    EventID: '10'
+    TargetImage|endswith: lsass.exe
+  selection_mask:
+    GrantedAccess:
+    - '0x1010'
+    - '0x1410'
+    - '0x1438'
+    - '0x143a'
+    - '0x1fffff'
+  condition: selection and selection_mask
+falsepositives:
+- Endpoint protection and EDR agents reading LSASS (allowlist by signed image path and hash)
+- Backup software that dumps process memory (identify it once)
+- Administrator taking a Task Manager dump during troubleshooting
+level: critical
+x_data_sources:
+- Sysmon EID 10 (ProcessAccess) with TargetImage and GrantedAccess
+- ProcessAccess is excluded in many default configs; enable it and tune by SourceImage
+x_triage:
+- 'Identify SourceImage: a signed security product is a false positive, anything in a user-writable path
+  is not.'
+- Check the parent of that process and whether a dump file was written (EID 11 .dmp in Temp).
+- 'If it is not a known tool: isolate the host, reset the credentials of the user whose session was on
+  it, and check for lateral movement from that host.'
+x_splunk_spl: |-
+  index=windows sourcetype=XmlWinEventLog:Microsoft-Windows-Sysmon/Operational EventID=10 TargetImage="*lsass.exe"
+  | search GrantedAccess="0x1010" OR GrantedAccess="0x1410" OR GrantedAccess="0x1438" OR GrantedAccess="0x143a" OR GrantedAccess="0x1fffff"
+  | table _time Computer SourceImage TargetImage GrantedAccess CallTrace
+  | sort -_time

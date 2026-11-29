@@ -1,0 +1,52 @@
+title: Office Application Spawns a Shell or Script Host
+id: 400ca7c6-a80e-566a-a080-8a84a7bdfd24
+status: experimental
+description: Word, Excel, PowerPoint, Outlook or OneNote starting PowerShell, cmd, wscript, mshta or rundll32.
+  A document that carries a macro or an exploit needs a child process to do anything useful, and this
+  parent-child pair is the most durable signal of a malicious document - it survives changes in the payload.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.execution
+- attack.t1204.002
+- attack.t1059.001
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  selection_parent:
+    ParentImage|endswith:
+    - \winword.exe
+    - \excel.exe
+    - \powerpnt.exe
+    - \outlook.exe
+    - \onenote.exe
+  selection_child:
+    Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+    - \cmd.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+  condition: selection_parent and selection_child
+falsepositives:
+- Signed Office add-ins that launch a helper process (allowlist by the exact child image path and signer)
+- A macro-enabled template the business genuinely depends on (fix the template, not the rule)
+level: high
+x_data_sources:
+- Sysmon EID 1 (ProcessCreate) with ParentImage and Image
+- CommandLine and ParentCommandLine for the triage steps
+x_triage:
+- 'Read CommandLine: an encoded PowerShell blob or a URL is the payload; a plain path to a document is
+  usually a template.'
+- Check the parent document name (ParentCommandLine) and whether it arrived by email in the last hour.
+- 'If it is not a known add-in: isolate the host and pull the document for analysis.'
+x_splunk_spl: |-
+  index=windows sourcetype=XmlWinEventLog:Microsoft-Windows-Sysmon/Operational EventID=1
+  | search ParentImage="*\\winword.exe" OR ParentImage="*\\excel.exe" OR ParentImage="*\\powerpnt.exe" OR ParentImage="*\\outlook.exe" OR ParentImage="*\\onenote.exe"
+  | search Image="*\\powershell.exe" OR Image="*\\cmd.exe" OR Image="*\\wscript.exe" OR Image="*\\mshta.exe" OR Image="*\\rundll32.exe"
+  | table _time Computer User ParentImage Image CommandLine
+  | sort -_time
