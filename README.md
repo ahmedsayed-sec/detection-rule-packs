@@ -21,8 +21,10 @@ The coverage view across all packs (including my other rule repos) is in [detect
 | [aws-cloudtrail](aws-cloudtrail/) | AWS CloudTrail: root use, log tampering, IAM privilege grants, open security groups, key persistence | 6 |
 | [azure-cloud](azure-cloud/) | Microsoft Azure and Entra ID: sign-in logs, Entra audit logs, Azure Activity log | 8 |
 | [gcp-audit](gcp-audit/) | Google Cloud audit logs: sink tampering, SA keys, IAM owner grants, public buckets, firewall rules | 7 |
+| [database](database/) | Database audit logs: SQL Server error log and audit statements, Oracle unified audit trail | 8 |
+| [sysmon](sysmon/) | Sysmon: LSASS access, Office spawning shells, service ImagePath writes, WMI subscriptions, long DNS, injection | 8 |
 
-Planned: database (MSSQL, Oracle), sysmon (deep), kubernetes-containers, SAP security logs on SLES.
+Planned: kubernetes-containers, SAP security logs on SLES.
 
 Related repos: [splunk-detection-rules](https://github.com/ahmedsayed-sec/splunk-detection-rules) (Windows-focused SPL), [sigma-rules-windows](https://github.com/ahmedsayed-sec/sigma-rules-windows).
 
