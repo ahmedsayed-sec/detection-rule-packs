@@ -1,0 +1,40 @@
+title: Privileged Pod Created
+id: 1a55c022-f2ff-5103-885a-7a5cf45f9ce4
+status: experimental
+description: 'A pod created with securityContext.privileged: true. A privileged container has the host''s
+  capabilities and device access, so it is a container escape waiting to happen: mount the host filesystem
+  and you are root on the node. Almost nothing legitimate needs it outside of node-level agents, which
+  run as DaemonSets from a known identity.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.defense_evasion
+- attack.t1610
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  selection:
+    objectRef.resource: pods
+    verb: create
+  selection_priv:
+    requestObject|contains: '"privileged":true'
+  condition: selection and selection_priv
+falsepositives:
+- Node-level agents (CNI, storage, monitoring) deployed as privileged DaemonSets (allowlist by namespace
+  and service account)
+- GPU or device-plugin workloads that genuinely need device access
+level: critical
+x_data_sources:
+- Kubernetes API audit log at Request or RequestResponse level for pods (the object body is needed)
+- requestObject, user.username, objectRef.namespace
+x_triage:
+- Identify who created the pod and in which namespace; a human user creating a privileged pod is the case
+  to stop.
+- 'Check the image and the mounts: hostPath / and privileged together is a full node compromise.'
+- Delete the pod if it was not approved, then check the node for what the container did.
+x_splunk_spl: |-
+  index=k8s sourcetype=k8s:audit objectRef.resource=pods verb=create
+  | search requestObject="*\"privileged\":true*"
+  | table _time user.username objectRef.namespace requestObject sourceIPs
+  | sort -_time

@@ -1,0 +1,39 @@
+title: Pod Mounting a Host Path
+id: 43a2a1c8-84b3-5f18-a0ef-acfd4f8b2cca
+status: experimental
+description: 'A pod that mounts a directory from the node. hostPath is how a container reads or writes
+  the host: /var/run/docker.sock gives control of every container, /etc gives the node''s credentials,
+  / gives everything. Combined with a privileged container it is the textbook escape, and on its own it
+  is still a way to persist on the node.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.privilege_escalation
+- attack.t1611
+logsource:
+  product: kubernetes
+  service: audit
+detection:
+  selection:
+    objectRef.resource: pods
+    verb: create
+  selection_hostpath:
+    requestObject|contains: hostPath
+  condition: selection and selection_hostpath
+falsepositives:
+- Node agents that mount /var/log, /proc or the container runtime socket by design (allowlist the DaemonSet
+  identity)
+- Storage plugins that mount device paths
+level: high
+x_data_sources:
+- Kubernetes API audit log at Request or RequestResponse level for pods
+- requestObject, user.username, objectRef.namespace
+x_triage:
+- 'Read the hostPath value: /var/run/docker.sock, /etc, /root and / are the dangerous ones.'
+- Check whether the pod is also privileged, and what image it runs.
+- Remove the workload if unapproved, then inspect the node for changes made through the mount.
+x_splunk_spl: |-
+  index=k8s sourcetype=k8s:audit objectRef.resource=pods verb=create
+  | search requestObject="*hostPath*"
+  | table _time user.username objectRef.namespace requestObject
+  | sort -_time
