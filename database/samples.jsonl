@@ -1,0 +1,16 @@
+{"rule": "01_mssql_login_failure_burst.yml", "expect": true, "event": {"EventID": "18456", "message": "2026-11-29 03:10:11.22 Logon Login failed for user 'sa'. Reason: Password did not match that for the login provided. [CLIENT: 203.0.113.9]"}}
+{"rule": "01_mssql_login_failure_burst.yml", "expect": false, "event": {"EventID": "18454", "message": "2026-11-29 03:10:11.22 Logon Login succeeded for user 'appuser'. Connection made using SQL Server Authentication. [CLIENT: 10.0.0.5]"}}
+{"rule": "02_mssql_xp_cmdshell.yml", "expect": true, "event": {"statement": "EXEC master..xp_cmdshell 'whoami /priv'", "server_principal_name": "sa", "client_ip": "203.0.113.9"}}
+{"rule": "02_mssql_xp_cmdshell.yml", "expect": false, "event": {"statement": "SELECT name, type_desc FROM sys.databases", "server_principal_name": "appuser", "client_ip": "10.0.0.5"}}
+{"rule": "03_mssql_sysadmin_grant.yml", "expect": true, "event": {"statement": "ALTER SERVER ROLE sysadmin ADD MEMBER [backup_svc]", "server_principal_name": "dba_admin", "client_ip": "203.0.113.9"}}
+{"rule": "03_mssql_sysadmin_grant.yml", "expect": false, "event": {"statement": "ALTER SERVER ROLE sysadmin DROP MEMBER [backup_svc]", "server_principal_name": "dba_admin", "client_ip": "10.0.0.5"}}
+{"rule": "04_mssql_data_destruction.yml", "expect": true, "event": {"statement": "DROP DATABASE [payments]", "server_principal_name": "dba_admin", "client_ip": "203.0.113.9"}}
+{"rule": "04_mssql_data_destruction.yml", "expect": false, "event": {"statement": "ALTER DATABASE [payments] SET RECOVERY FULL", "server_principal_name": "dba_admin", "client_ip": "10.0.0.5"}}
+{"rule": "05_oracle_login_failure_burst.yml", "expect": true, "event": {"message": "AUDIT: ACTION:[100] \"LOGON\" DBUSERNAME:[4] \"SYSTEM\" USERHOST:[3] \"203.0.113.9\" RETURNCODE:[1017] ORA-01017: invalid username/password; logon denied"}}
+{"rule": "05_oracle_login_failure_burst.yml", "expect": false, "event": {"message": "AUDIT: ACTION:[100] \"LOGON\" DBUSERNAME:[4] \"APPUSER\" USERHOST:[3] \"10.0.0.5\" RETURNCODE:[0] "}}
+{"rule": "06_oracle_dba_grant.yml", "expect": true, "event": {"ACTION_NAME": "GRANT", "DBUSERNAME": "SYSTEM", "USERHOST": "203.0.113.9", "statement": "GRANT DBA TO APPOWNER"}}
+{"rule": "06_oracle_dba_grant.yml", "expect": false, "event": {"ACTION_NAME": "GRANT", "DBUSERNAME": "SYSTEM", "USERHOST": "10.0.0.5", "statement": "GRANT SELECT ON APP.ORDERS TO REPORTING"}}
+{"rule": "07_oracle_audit_tampering.yml", "expect": true, "event": {"ACTION_NAME": "NOAUDIT", "DBUSERNAME": "SYSTEM", "USERHOST": "203.0.113.9", "statement": "NOAUDIT ALL"}}
+{"rule": "07_oracle_audit_tampering.yml", "expect": false, "event": {"ACTION_NAME": "AUDIT", "DBUSERNAME": "SYSTEM", "USERHOST": "10.0.0.5", "statement": "AUDIT SELECT TABLE BY ACCESS"}}
+{"rule": "08_oracle_user_created.yml", "expect": true, "event": {"ACTION_NAME": "CREATE USER", "DBUSERNAME": "SYSTEM", "USERHOST": "203.0.113.9", "statement": "CREATE USER svc_backup2 IDENTIFIED BY VALUES 'S:ABC123'"}}
+{"rule": "08_oracle_user_created.yml", "expect": false, "event": {"ACTION_NAME": "ALTER USER", "DBUSERNAME": "SYSTEM", "USERHOST": "10.0.0.5", "statement": "ALTER USER APPUSER IDENTIFIED BY VALUES 'S:DEF456'"}}
