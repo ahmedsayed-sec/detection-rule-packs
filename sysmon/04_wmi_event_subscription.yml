@@ -1,0 +1,38 @@
+title: WMI Event Subscription Created
+id: b49574cf-3472-5fdd-a8d8-9cc21686fc29
+status: experimental
+description: 'A permanent WMI event filter, consumer or binding. This is fileless persistence: a filter
+  watches for a condition (a logon, a time, a process start) and a consumer runs a command when it fires.
+  Nothing is written to disk and nothing appears in Run keys, which is why it is worth its own rule.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.persistence
+- attack.t1546.003
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  selection:
+    EventID:
+    - '19'
+    - '20'
+    - '21'
+  condition: selection
+falsepositives:
+- Management tooling that uses WMI subscriptions legitimately (SCCM and some monitoring agents do; allowlist
+  by the creating Image)
+- Sysadmin scripts left behind by a previous owner of the role
+level: high
+x_data_sources:
+- Sysmon EID 19 (WmiEventFilter), 20 (WmiEventConsumer), 21 (WmiEventConsumerToFilter)
+- These are off in many default configs; the rule needs them on
+x_triage:
+- 'Read the consumer: a CommandLineEventConsumer with an encoded PowerShell or a script path is malicious;
+  ActiveScriptEventConsumer is almost always malicious.'
+- Identify the process that created the subscription (Image) and the user context.
+- Remove the subscription, then check what else that user or process did.
+x_splunk_spl: |-
+  index=windows sourcetype=XmlWinEventLog:Microsoft-Windows-Sysmon/Operational (EventID=19 OR EventID=20 OR EventID=21)
+  | table _time Computer EventID Image EventType Name Query Destination Consumer
+  | sort -_time

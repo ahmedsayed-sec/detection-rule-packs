@@ -1,0 +1,38 @@
+title: Service ImagePath Written in the Registry
+id: 8587a356-2c99-5a0e-a646-21ac5cd2a19c
+status: experimental
+description: A registry write to the ImagePath value of a service key. Services run as SYSTEM at boot,
+  so pointing one at an attacker binary is durable persistence that survives reboots and often survives
+  cleanup of the original foothold. Sysmon EID 13 records the write even when the service is never started.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.persistence
+- attack.t1543.003
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  selection:
+    EventID: '13'
+    TargetObject|endswith: \ImagePath
+  condition: selection
+falsepositives:
+- Software installers and patching tools (they run as SYSTEM and write service keys; allowlist by Image
+  and a maintenance window)
+- Endpoint agents updating themselves
+level: high
+x_data_sources:
+- Sysmon EID 13 (RegistryEvent SetValue) with TargetObject and Details
+- Image (the process doing the write), Details (the new value)
+x_triage:
+- 'Read Details: a path under Temp, ProgramData, Users or a UNC path is the malicious shape; a path under
+  Program Files matching the service name is not.'
+- Check whether the service was started (System log 7045 or 7036) and what the binary did.
+- 'If suspicious: stop and disable the service, quarantine the binary, and look for the same Image writing
+  other services.'
+x_splunk_spl: |-
+  index=windows sourcetype=XmlWinEventLog:Microsoft-Windows-Sysmon/Operational EventID=13
+  | search TargetObject="*\\Services\\*\\ImagePath"
+  | table _time Computer Image TargetObject Details
+  | sort -_time
