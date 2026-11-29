@@ -24,8 +24,9 @@ The coverage view across all packs (including my other rule repos) is in [detect
 | [database](database/) | Database audit logs: SQL Server error log and audit statements, Oracle unified audit trail | 8 |
 | [sysmon](sysmon/) | Sysmon: LSASS access, Office spawning shells, service ImagePath writes, WMI subscriptions, long DNS, injection | 8 |
 | [kubernetes-containers](kubernetes-containers/) | Kubernetes API audit log: secret reads, exec, privileged pods, hostPath, cluster-admin bindings, tokens | 8 |
+| [sap-security](sap-security/) | SAP Security Audit Log on SLES: logon failures, generic RFC table reads, user and profile changes, audit tampering, debugger use | 8 |
 
-Planned: SAP security logs on SLES.
+Every log source on the original roadmap now has a first-pass pack. Next: deepening the thin ones (proxy and vpn at 4 techniques each) and adding the log sources that are still missing, starting with cloud identity providers and network flow data.
 
 Related repos: [splunk-detection-rules](https://github.com/ahmedsayed-sec/splunk-detection-rules) (Windows-focused SPL), [sigma-rules-windows](https://github.com/ahmedsayed-sec/sigma-rules-windows).
 
