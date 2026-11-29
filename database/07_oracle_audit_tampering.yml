@@ -1,0 +1,38 @@
+title: Oracle Auditing Disabled or Audit Policy Dropped
+id: 4206bdc8-66e2-5d59-a862-9ddea87decd9
+status: experimental
+description: NOAUDIT, a changed AUDIT_TRAIL parameter, or a dropped audit policy. Turning auditing off
+  is the first thing an attacker with DBA does, because it makes everything after it invisible. It is
+  also occasionally done by a DBA chasing performance, which is why the triage starts with the change
+  record rather than the incident bridge.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.defense_evasion
+- attack.t1562.001
+logsource:
+  product: oracle
+  service: audit
+detection:
+  selection:
+    statement|contains:
+    - NOAUDIT
+    - AUDIT_TRAIL
+    - DROP AUDIT POLICY
+    - ALTER AUDIT POLICY
+  condition: selection
+falsepositives:
+- Planned audit policy change (change-ticketed; should be followed by a create or an enable)
+- Performance tuning that disables a noisy policy (still worth a ticket)
+level: critical
+x_data_sources:
+- Oracle unified audit trail, plus the alert log for AUDIT_TRAIL parameter changes
+- statement, DBUSERNAME, USERHOST, ACTION_NAME
+x_triage:
+- 'Re-enable auditing first, then investigate: without it the rest of the session is invisible.'
+- Check what the same account did in the 30 minutes before the change.
+- Compare against the change record; a NOAUDIT followed by data access is the pattern that matters.
+x_splunk_spl: |-
+  index=oracle sourcetype=oracle:audit ("NOAUDIT" OR "AUDIT_TRAIL" OR "DROP AUDIT POLICY")
+  | table _time DBUSERNAME OS_USERNAME USERHOST statement
+  | sort -_time

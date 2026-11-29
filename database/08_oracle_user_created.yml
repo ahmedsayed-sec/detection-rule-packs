@@ -1,0 +1,34 @@
+title: New Oracle Database Account Created
+id: f82d355b-637f-55f2-bb81-467abc6a4f46
+status: experimental
+description: 'A CREATE USER on a production database. Routine during an application release, and the second
+  half of a persistence step when it is not: an account nobody recognises, with a known password, that
+  survives the cleanup of whatever got the attacker in. Read it together with the DBA grant rule.'
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.persistence
+- attack.t1136
+logsource:
+  product: oracle
+  service: audit
+detection:
+  selection:
+    statement|contains: CREATE USER
+  condition: selection
+falsepositives:
+- Application release that creates its own schema owner (pin to the release account)
+- Developer sandbox refresh (should not be on production at all)
+level: medium
+x_data_sources:
+- Oracle unified audit trail with a policy covering CREATE USER
+- statement, DBUSERNAME, USERHOST, OBJECT_NAME
+x_triage:
+- Identify the creating account and the new user; check whether the new account was granted DBA or a role
+  with broad reads.
+- Check for a logon by the new account, especially from an address outside the application's range.
+- Drop the account if it is not in the release record, and review the creator's session.
+x_splunk_spl: |-
+  index=oracle sourcetype=oracle:audit "CREATE USER"
+  | table _time DBUSERNAME OS_USERNAME USERHOST statement
+  | sort -_time
