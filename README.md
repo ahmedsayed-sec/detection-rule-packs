@@ -23,8 +23,9 @@ The coverage view across all packs (including my other rule repos) is in [detect
 | [gcp-audit](gcp-audit/) | Google Cloud audit logs: sink tampering, SA keys, IAM owner grants, public buckets, firewall rules | 7 |
 | [database](database/) | Database audit logs: SQL Server error log and audit statements, Oracle unified audit trail | 8 |
 | [sysmon](sysmon/) | Sysmon: LSASS access, Office spawning shells, service ImagePath writes, WMI subscriptions, long DNS, injection | 8 |
+| [kubernetes-containers](kubernetes-containers/) | Kubernetes API audit log: secret reads, exec, privileged pods, hostPath, cluster-admin bindings, tokens | 8 |
 
-Planned: kubernetes-containers, SAP security logs on SLES.
+Planned: SAP security logs on SLES.
 
 Related repos: [splunk-detection-rules](https://github.com/ahmedsayed-sec/splunk-detection-rules) (Windows-focused SPL), [sigma-rules-windows](https://github.com/ahmedsayed-sec/sigma-rules-windows).
 
