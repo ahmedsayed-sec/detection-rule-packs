@@ -1,0 +1,39 @@
+title: Oracle DBA or SYSDBA Privilege Granted
+id: e1d6869a-23ed-546a-81d3-d541d28f27bc
+status: experimental
+description: A GRANT of the DBA role, or of SYSDBA/SYSOPER, to a database account. DBA can read every
+  schema, change auditing and create accounts, so this is the equivalent of handing over the instance.
+  On a well-run database these grants come from a build process, not from an interactive session.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.persistence
+- attack.t1098
+logsource:
+  product: oracle
+  service: audit
+detection:
+  selection_action:
+    ACTION_NAME: GRANT
+  selection_priv:
+    statement|contains:
+    - DBA
+    - SYSDBA
+    - SYSOPER
+  condition: selection_action and selection_priv
+falsepositives:
+- Standard build that grants DBA to an application owner account (pin to the build user and change window)
+- DBA onboarding (ticketed, and usually from an admin workstation)
+level: high
+x_data_sources:
+- Oracle unified audit trail with a policy covering GRANT, or the OS audit trail with ACTION 3 (GRANT)
+- ACTION_NAME, DBUSERNAME, OS_USERNAME, USERHOST, statement or SQL_TEXT
+x_triage:
+- Identify the grantee, the grantor and the host the grant came from.
+- 'Check what the grantee did next: SELECT across schemas, data pump exports, new accounts.'
+- Revoke if unapproved, then review the grantor's session for other changes.
+x_splunk_spl: |-
+  index=oracle sourcetype=oracle:audit ACTION_NAME=GRANT
+  | search statement="*DBA*" OR statement="*SYSDBA*" OR statement="*SYSOPER*"
+  | table _time DBUSERNAME OS_USERNAME USERHOST statement
+  | sort -_time

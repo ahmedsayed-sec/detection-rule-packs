@@ -1,0 +1,41 @@
+title: Oracle Login Failure Burst (ORA-01017)
+id: 1d1ccbfb-fae6-59e6-b5e3-2c7c9ad587b8
+status: experimental
+description: Repeated ORA-01017 invalid username/password errors for one database from one host. Oracle
+  accounts with a default profile lock after ten failures, but profiles are often changed to unlimited,
+  and service accounts are commonly exempt. A burst from a host that is not an application server is password
+  guessing.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.credential_access
+- attack.t1110.001
+logsource:
+  product: oracle
+  service: audit
+detection:
+  selection:
+    message|contains: ORA-01017
+  condition: selection
+falsepositives:
+- Application server with an expired password (one user, one host, steady rate)
+- Connection pool retrying after a failover
+level: medium
+x_threshold:
+  count: 10
+  group_by: USERHOST
+  timeframe: 5m
+x_data_sources:
+- Oracle unified audit trail shipped to syslog, or the listener log (which records ORA-01017 for failed
+  authentications)
+- DBUSERNAME or USERID, USERHOST, RETURN_CODE, message text
+x_triage:
+- Count failures per user and per host; a spread across many users from one host is a spray.
+- Check for a success from the same host after the failures.
+- Confirm the account is not a default one (scott, system, dbsnmp) exposed to the network.
+x_splunk_spl: |-
+  index=oracle sourcetype=oracle:audit "ORA-01017"
+  | rex field=_raw "USERHOST:\[(?<host_idx>\d+)\] \"(?<userhost>[^\"]+)\""
+  | stats count by userhost DBUSERNAME
+  | where count>=10
+  | sort -count
