@@ -1,0 +1,35 @@
+title: Application Server Stopped
+id: 3c679a52-ad05-5f10-b4ab-685818eaacd0
+status: experimental
+description: An application server instance stopped (AUH) or started (AUG). A stop during business hours
+  is either a change, a crash, or someone taking the system down. The audit log records the event itself,
+  so it is worth an alert even when the root cause turns out to be mundane.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.impact
+- attack.t1489
+logsource:
+  product: sap
+  service: audit
+detection:
+  selection:
+    message_id:
+    - AUG
+    - AUH
+  condition: selection
+falsepositives:
+- Planned restart in a maintenance window (compare with the change calendar)
+- Crash or out-of-memory kill recorded after the fact
+level: high
+x_data_sources:
+- SAP Security Audit Log, system/housekeeping class
+- message_id, user, message_text, host
+x_triage:
+- Check the change calendar and whether the stop was planned.
+- If unplanned, check the system log (SM21) and the OS log on the SLES host for the reason.
+- A stop immediately after an audit configuration change is worth treating as deliberate.
+x_splunk_spl: |-
+  index=sap sourcetype=sap:audit (message_id=AUG OR message_id=AUH)
+  | table _time user host message_text
+  | sort -_time

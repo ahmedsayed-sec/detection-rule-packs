@@ -1,0 +1,43 @@
+title: Large Download from SAP to a Local File
+id: 3fb9c99e-8583-5687-b039-f3ece7f11a97
+status: experimental
+description: AUY records a download of data to a file, with the byte count. Downloads are normal in a
+  business system; the size is what makes this worth a look. A user pulling tens of megabytes of table
+  data out of a production client is either doing their job with an unusually bad tool, or taking the
+  data.
+author: Ahmed Sayed
+date: 2026/11/27
+tags:
+- attack.exfiltration
+- attack.t1048
+logsource:
+  product: sap
+  service: audit
+detection:
+  selection:
+    message_id: AUY
+  condition: selection
+falsepositives:
+- Month-end reporting extracts by the finance team (identify the users and the report, then allowlist)
+- Interface job that writes an extract file every night (pin to the batch user)
+level: medium
+x_threshold:
+  bytes_gte: 50000000
+  group_by: user
+  timeframe: 1h
+x_data_sources:
+- SAP Security Audit Log with download events activated (AUY)
+- message_id, user, message_text (byte count and file name), terminal
+x_triage:
+- Read the byte count and the report name; a report that dumps a whole table is different from an invoice
+  list.
+- Check whether the user's normal pattern includes downloads of that size, and whether the terminal is
+  their usual one.
+- If it is not their pattern, ask them; a departure or a resignation in the same week changes the read
+  on this.
+x_splunk_spl: |-
+  index=sap sourcetype=sap:audit message_id=AUY
+  | rex field=message_text "Download (?<bytes>\d+) Bytes"
+  | where bytes>=50000000
+  | table _time user client terminal bytes message_text
+  | sort -bytes
